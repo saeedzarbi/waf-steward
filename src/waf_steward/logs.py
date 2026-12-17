@@ -40,12 +40,13 @@ import csv
 import io
 import json
 import re
+import warnings
 import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 from waf_steward.models import RequestRecord, Violation
 
@@ -53,6 +54,8 @@ from waf_steward.models import RequestRecord, Violation
 VIOLATION_NAME_MAP = {
     "attack signature detected": "VIOL_ATTACK_SIGNATURE",
     "illegal meta character in value": "VIOL_PARAMETER_VALUE_METACHAR",
+    # Older BIG-IP versions (seen in the IBM QRadar ASM sample events) use this wording.
+    "illegal meta character in parameter value": "VIOL_PARAMETER_VALUE_METACHAR",
     "illegal meta character in parameter name": "VIOL_PARAMETER_NAME_METACHAR",
     "illegal meta character in header": "VIOL_HEADER_METACHAR",
     "illegal meta character in url": "VIOL_URL_METACHAR",
@@ -102,20 +105,38 @@ _ALIASES: dict[str, tuple[str, ...]] = {
     "violations": ("violations", "violation"),
     "violation_details": ("violation_details", "violate_details", "violationDetails"),
     "attack_type": ("attack_type", "attackType", "attack_types"),
-    "host": ("host", "hostname", "http_host"),
+    # Not "hostname": in ASM logs that is the BIG-IP system name (unit_hostname), not the Host header.
+    "host": ("host", "http_host"),
     "content_type": ("content_type", "contentType"),
     "parameter": ("parameter", "param", "parameter_name"),
     "parameter_value": ("parameter_value", "param_value"),
 }
 
-_KV_RE = re.compile(r'([A-Za-z_][\w.]*)=("(?:[^"\\]|\\.)*"|[^,]*)')
+# key=value pairs. A quoted value may contain doubled quotes ("") as written by some CSV
+# exporters, and values may contain commas.
+_KV_RE = re.compile(r'([A-Za-z_][\w.]*)=("(?:[^"]|"")*"|[^,]*)')
+
+# Start of a syslog message: optional leading quote, <PRI>, or a BSD timestamp "Mon dd hh:mm:ss".
+_RECORD_START_RE = re.compile(r'^\s*"?(?:<\d{1,3}>|[A-Z][a-z]{2}\s+\d{1,2}\s+\d{1,2}:\d{2}:\d{2}\b)')
+# "Remote Server" storage format: ASM:"...","..." positional CSV.
+_POSITIONAL_RE = re.compile(r'ASM:\s*"')
+_CEF_RE = re.compile(r"ASM:\s*CEF:")
 
 
 def _get(d: dict[str, Any], key: str) -> Any:
     for alias in _ALIASES.get(key, (key,)):
-        if alias in d and d[alias] not in (None, "", "N/A"):
+        if alias in d and not _is_empty(d[alias]):
             return d[alias]
     return None
+
+
+def _is_empty(value: Any) -> bool:
+    """ASM writes "N/A" (any case) for fields that do not apply to a request."""
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return value.strip() == "" or value.strip().upper() == "N/A"
+    return False
 
 
 def _as_list(value: Any) -> list[str]:
@@ -147,6 +168,10 @@ def parse_time(value: Any) -> datetime | None:
     s = str(value).strip()
     if s.isdigit():
         return parse_time(int(s))
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})([ T].*)", s)
+    if m and int(m.group(2)) > 12 and int(m.group(3)) <= 12:
+        # Seen in the IBM QRadar ASM sample: "2009-18-08 11:16:28" (YYYY-DD-MM).
+        s = f"{m.group(1)}-{m.group(3)}-{m.group(2)}{m.group(4)}"
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%b %d %Y %H:%M:%S"):
         try:
             return datetime.strptime(s, fmt)
@@ -185,9 +210,34 @@ def _param_at_offset(buffer: str, offset: int) -> tuple[str | None, str | None]:
     return None, None
 
 
+def _pct_decode(s: str) -> str:
+    if "%" not in s:
+        return s
+    return unquote(s)
+
+
 def _unquote(s: str) -> str:
     pairs = parse_qsl("x=" + s, keep_blank_values=True)
     return pairs[0][1] if pairs else s
+
+
+def _metachars(viol: ET.Element) -> list[str]:
+    """Meta characters of a violation, as ``0xNN``.
+
+    Real violation_details use ``<metachar_index>40</metachar_index>`` (decimal character
+    code, repeated once per offending character). ``wrong_meta_char`` (hex) is also accepted.
+    """
+    out: list[str] = []
+    for el in viol.iter():
+        tag = el.tag.lower()
+        if not el.text or not ("meta_char" in tag or "metachar" in tag):
+            continue
+        val = el.text.strip()
+        if tag == "metachar_index" and val.isdigit():
+            val = f"0x{int(val):02x}"
+        if val not in out:
+            out.append(val)
+    return out
 
 
 def parse_violation_details(xml_text: str | None) -> list[Violation]:
@@ -209,15 +259,19 @@ def parse_violation_details(xml_text: str | None) -> list[Violation]:
         context = viol.findtext("context")
         p_name = _b64(viol.findtext("parameter_data/name"))
         p_value = _b64(viol.findtext("parameter_data/value"))
-        metachar = None
-        for el in viol.iter():
-            if "meta_char" in el.tag and el.text:
-                metachar = el.text.strip()
-                break
+        metachars = _metachars(viol)
         sig_elems = viol.findall("sig_data")
         if not sig_elems:
+            # Several <metachar_index> elements describe one violation: keep one Violation and
+            # join the characters with commas so the request is not counted twice.
             out.append(
-                Violation(name, parameter=p_name, parameter_value=p_value, context=context, metachar=metachar)
+                Violation(
+                    name,
+                    parameter=p_name,
+                    parameter_value=p_value,
+                    context=context,
+                    metachar=",".join(metachars) or None,
+                )
             )
             continue
         for sig in sig_elems:
@@ -302,7 +356,9 @@ def normalize_record(d: dict[str, Any]) -> RequestRecord:
     violations = parse_violation_details(_get(d, "violation_details"))
     names = [normalize_violation_name(v) for v in _as_list(_get(d, "violations"))]
     sig_ids = _as_list(_get(d, "sig_ids"))
-    sig_names = _as_list(_get(d, "sig_names"))
+    # F5 escapes quotes inside signature names as %22 (techdocs example:
+    # 'Automated client access %22wget%22').
+    sig_names = [_pct_decode(n) for n in _as_list(_get(d, "sig_names"))]
     sig_name_by_id = dict(zip(sig_ids, sig_names, strict=False))
     for v in violations:
         if v.sig_id and not v.sig_name:
@@ -358,12 +414,61 @@ def parse_kv_line(line: str) -> dict[str, str]:
         return out
     for key, value in _KV_RE.findall(line[m.start() :]):
         if value.startswith('"') and value.endswith('"') and len(value) >= 2:
-            value = value[1:-1].replace('\\"', '"')
+            value = value[1:-1].replace('""', '"').replace('\\"', '"')
         out[key] = value.strip()
     return out
 
 
+def _quotes_balanced(text: str) -> bool:
+    return text.count('"') % 2 == 0
+
+
+def join_kv_lines(text: str) -> list[str]:
+    """Join physical lines that belong to one key=value record.
+
+    Remote-logging records are one per line, but a record can span lines when a quoted
+    value contains a line break, or when the text was copied from documentation that wraps
+    long lines (the F5 techdocs examples do). A line continues the previous record when it
+    does not itself start a syslog message and one of these holds:
+
+    * the previous record has an open quote (line break inside a quoted value);
+    * the previous line is only a syslog header (no ``key=``);
+    * the previous line ends with ``,`` and this line starts with ``key=``.
+
+    Otherwise the line starts a new record.
+    """
+    records: list[str] = []
+    for raw in text.splitlines():
+        if not raw.strip():
+            continue
+        if not records:
+            records.append(raw)
+            continue
+        prev = records[-1]
+        starts_new = bool(_RECORD_START_RE.match(raw))
+        prev_open = not _quotes_balanced(prev)
+        # Syslog header wrapped onto its own line: ``<134>Sep 19 13:40:27 bigip`` then ``ASM:...``.
+        prev_header_only = "=" not in prev and bool(_RECORD_START_RE.match(prev))
+        wrapped_after_comma = (
+            prev.rstrip().endswith(",") and _quotes_balanced(prev) and re.match(r"\s*[A-Za-z_][\w.]*=", raw)
+        )
+        if not starts_new and (prev_open or prev_header_only or wrapped_after_comma):
+            records[-1] = prev + " " + raw.strip()
+        else:
+            records.append(raw)
+    return records
+
+
+def _unsupported_reason(record: str) -> str | None:
+    if _CEF_RE.search(record):
+        return "ArcSight CEF"
+    if _POSITIONAL_RE.search(record) and not re.search(r"[A-Za-z_][\w.]*=", record.split("ASM:", 1)[-1][:40]):
+        return "positional 'Remote Server' CSV"
+    return None
+
+
 def iter_records_from_text(text: str, fmt: str = "auto") -> Iterator[RequestRecord]:
+    text = text.lstrip("\ufeff")
     stripped = text.lstrip()
     if fmt == "auto":
         if stripped.startswith("[") or stripped.startswith('{"items"'):
@@ -379,23 +484,48 @@ def iter_records_from_text(text: str, fmt: str = "auto") -> Iterator[RequestReco
         items: Iterable[Any] = doc.get("items", []) if isinstance(doc, dict) else doc
         for d in items:
             if isinstance(d, dict):
-                yield normalize_record(d)
+                yield normalize_record(_flatten_event(d))
     elif fmt == "jsonl":
         for line in text.splitlines():
             line = line.strip()
             if line:
-                yield normalize_record(json.loads(line))
+                yield normalize_record(_flatten_event(json.loads(line)))
     elif fmt == "csv":
         for row in csv.DictReader(io.StringIO(text)):
             yield normalize_record({k.strip(): v for k, v in row.items() if k})
     elif fmt == "kv":
-        for line in text.splitlines():
-            if line.strip():
-                d = parse_kv_line(line)
-                if d:
-                    yield normalize_record(d)
+        skipped: dict[str, int] = {}
+        for record in join_kv_lines(text):
+            reason = _unsupported_reason(record)
+            if reason:
+                skipped[reason] = skipped.get(reason, 0) + 1
+                continue
+            d = parse_kv_line(record)
+            if d:
+                yield normalize_record(d)
+        for reason, n in skipped.items():
+            warnings.warn(
+                f"skipped {n} record(s) in {reason} format, which waf-steward does not parse; "
+                "use the key=value remote-logging storage format instead",
+                stacklevel=2,
+            )
     else:
         raise ValueError(f"unknown log format: {fmt}")
+
+
+def _flatten_event(d: dict[str, Any]) -> dict[str, Any]:
+    """Flatten iControl REST request events.
+
+    /mgmt/tm/asm/events/requests items keep the raw request in a nested object
+    ``rawRequest.httpRequestUnescaped`` (or ``httpRequest``) and the violations in a
+    ``violations`` list of objects. Field names vary by version, so this is best effort.
+    """
+    raw = d.get("rawRequest")
+    if isinstance(raw, dict) and "request" not in d:
+        value = raw.get("httpRequestUnescaped") or raw.get("httpRequest")
+        if isinstance(value, str):
+            d = {**d, "request": value}
+    return d
 
 
 def load_requests(paths: Iterable[str | Path], fmt: str = "auto") -> list[RequestRecord]:
