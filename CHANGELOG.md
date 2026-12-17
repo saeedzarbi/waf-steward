@@ -16,3 +16,8 @@ First version.
 - `analyze`, `mask` commands; Markdown and JSON reports; CI exit codes.
 - Optional advisor (AI) interface with a no-op implementation.
 - Optional GET-only iControl REST client (library only).
+
+### Repository
+
+- Polished README, contributing guide, code of conduct, issue/PR templates, CODEOWNERS,
+  Dependabot, pre-commit hooks, and a release workflow for PyPI trusted publishing.
