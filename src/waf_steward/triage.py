@@ -79,8 +79,10 @@ def group_requests(records: list[RequestRecord], include_alerted: bool = False) 
             g.records.append(r)
             if v.parameter_value is not None:
                 g.values.append(v.parameter_value)
-            if v.metachar:
-                mc = v.metachar.lower()
+            for raw_mc in (v.metachar or "").split(","):
+                mc = raw_mc.strip().lower()
+                if not mc:
+                    continue
                 if not mc.startswith("0x"):
                     try:
                         mc = f"0x{int(mc):02x}"

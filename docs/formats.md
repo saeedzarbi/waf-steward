@@ -27,7 +27,19 @@ Assumptions:
 - A `description` field may be absent on some entity types in older exports; waf-steward then
   reports the exception as undocumented (AUD005). If your process records reasons elsewhere,
   filter AUD005 out.
-- The XML policy export and the binary `.plc` format are not supported.
+- The XML policy export and the binary `.plc` format are not supported. An XML export is
+  rejected with a clear error.
+- A UTF-8 BOM at the start of the file is accepted.
+- The response of an iControl REST export-policy task with `inline: true`
+  (`GET /mgmt/tm/asm/tasks/export-policy/<id>`) is accepted: the policy is stored as a JSON
+  string in `result.file`, and waf-steward unwraps it.
+- Files that are not a policy export (for example the policy list
+  `GET /mgmt/tm/asm/policies`, which is an `{"items": [...]}` collection, or an unrelated JSON
+  document) are rejected instead of being read as an empty policy.
+- `modifications` in an export made with learning suggestions (for example
+  `exportSuggestions: true`) are *suggestions*, not applied settings. v0.1 applies only
+  signature enable/disable entries from `modifications`; suggestion entries for violations,
+  evasions and HTTP protocol checks are not applied.
 - Only signature enable/disable is read from `modifications`; other modification types are not
   merged in v0.1.
 
@@ -50,7 +62,10 @@ Accepted names (first match wins; Splunk short names in brackets):
   `alerted` with `--include-alerted`.
 - `violations`: comma separated human-readable names ("Attack signature detected", "Illegal
   meta character in value", ...). waf-steward maps the common ones to VIOL_* codes; unknown names
-  are kept as they are.
+  are kept as they are. The older wording "Illegal meta character in parameter value" is mapped
+  to `VIOL_PARAMETER_VALUE_METACHAR`.
+- `N/A` (any case) means "does not apply" and is treated as empty, for every field.
+- `sig_names`: F5 percent-encodes quotes inside signature names (`%22`); they are decoded.
 - `sig_ids` / `sig_names`: comma separated, aligned by position. Signature names that contain a
   comma would break the alignment; the name is only used for display.
 
@@ -61,7 +76,11 @@ Read paths (from the BAD_MSG document):
 - `request-violations/violation/viol_name`, `context`
 - `parameter_data/name`, `parameter_data/value` (base64; clear text is also accepted)
 - `sig_data/sig_id`, `sig_data/kw_data/buffer` (base64), `kw_data/offset`
-- any element whose tag contains `meta_char` (e.g. `wrong_meta_char`), decimal or hex
+- meta characters: real logs write `<metachar_index>40</metachar_index>`, a decimal character
+  code, repeated once for each offending character (40 and 41 are `(` and `)`). They are
+  converted to `0xNN`. Elements whose tag contains `meta_char` (e.g. `wrong_meta_char`) are also
+  accepted. Several meta characters of one violation are kept together, comma separated, so the
+  request is counted once.
 
 Assumptions:
 
@@ -82,6 +101,19 @@ Assumptions:
 - **CSV** with a header row using any of the names above.
 - **key=value lines** (Splunk storage format or any custom storage format using `key="value"`
   pairs separated by commas). Text before the first `key=` (syslog header) is ignored.
+  Records split across physical lines are joined: a line break inside a quoted value, a syslog
+  header on its own line, or a line that ends with a comma followed by a `key=` line.
+- **Not supported:** ArcSight CEF (`ASM:CEF:...`) and the positional "Remote Server" CSV format
+  (`ASM:"","..."`). Records in these formats are skipped and a warning is written to stderr.
+  Configure the remote logging profile with a key=value storage format.
+
+Field notes checked against public samples:
+
+- `hostname` in JSON events produced by SIEM pipelines is the BIG-IP system name
+  (`unit_hostname`), not the HTTP Host header. The Host is taken from the `request` field.
+- `date_time` is `YYYY-MM-DD HH:MM:SS`, or ISO 8601 in pipeline output
+  (`2024-08-06T10:03:36.000Z`). One public sample (IBM QRadar) shows `YYYY-DD-MM`; when the
+  middle number is greater than 12 and the last is 12 or less, they are swapped.
 
 Optional enrichment columns: `parameter`, `parameter_value`, `host`, `content_type`.
 
@@ -102,3 +134,29 @@ resolved. Path templates (`{accountId}`) match any single segment.
 - That a proposal is valid for your exact BIG-IP version. Fragments use declarative policy field
   names; review them and apply through your normal process (GUI, REST, or AS3/declarative policy).
 - Signature names and IDs in the example data are placeholders, not real F5 signature data.
+
+## Checked against public samples
+
+Parsers were run on these public samples. The regression tests in
+`tests/test_public_formats.py` use synthetic replicas of their structure, because most of the
+sources have no open license.
+
+| Sample | Format | Source | License |
+|---|---|---|---|
+| AWAF policy exports, BIG-IP 16.1 | policy JSON, one with `modifications` | https://github.com/f5devcentral/awaf-terraform (`0.Appendix/`, `4.multiple/lab/`) | Apache-2.0 |
+| Rapid Deployment policy template, BIG-IP 17.0 | policy JSON | https://github.com/f5devcentral/waf-templates and https://github.com/f5devcentral/f5-asm-policy-templates | none stated |
+| Baseline policy | policy JSON | https://github.com/f5devcentral/waf-baseline-policy | none stated |
+| AWAF policy fixtures and export-policy task responses, BIG-IP 16.1 | policy JSON, task JSON | https://github.com/F5Networks/f5-ansible-bigip | GPL-3.0 |
+| ASM policy templates v13 | policy XML | https://github.com/f5devcentral/f5-asm-policy-templates | none stated |
+| Reporting Server format examples | key=value, wrapped lines | https://techdocs.f5.com/en-us/bigip-16-0-0/external-monitoring-of-big-ip-systems-implementations/event-messages-and-attack-types.html | F5 documentation |
+| Remote Server and CEF examples | positional CSV, CEF | same page | F5 documentation |
+| ASM log line, current field set | key=value | https://community.f5.com/t/f5-asm-remote-logging-format-splunk-kv-pairs/77337 | DevCentral post |
+| ASM sample event, multiple violations | key=value | https://www.ibm.com/docs/en/dsm?topic=fnbia-f5-networks-big-ip-asm-sample-event-messages | IBM documentation |
+| Pipeline test events | JSON Lines | https://github.com/elastic/integrations/tree/main/packages/f5_bigip | Elastic License 2.0 |
+| violation_details: parameter metacharacter | XML | https://community.f5.com/t/55212 and https://community.f5.com/t/55228 | DevCentral posts |
+| violation_details: attack signature with kw_data | XML | https://community.f5.com/t/51053 | DevCentral post |
+
+Not yet checked against a public sample: CSV exports of ASM request logs, iControl REST
+`/mgmt/tm/asm/events/requests` responses, policies that contain `signatureOverrides`,
+`valueMetacharOverrides` or `whitelist-ips`, the Splunk short field names in a real Splunk
+export, and BIG-IP 17.x exports with exceptions.
