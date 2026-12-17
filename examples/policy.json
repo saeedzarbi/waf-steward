@@ -1,0 +1,208 @@
+{
+  "policy": {
+    "name": "ebank_portal",
+    "fullPath": "/Common/ebank_portal",
+    "description": "Synthetic example policy for waf-steward (not a real organisation)",
+    "template": {
+      "name": "POLICY_TEMPLATE_RAPID_DEPLOYMENT"
+    },
+    "applicationLanguage": "utf-8",
+    "enforcementMode": "blocking",
+    "signature-sets": [
+      {
+        "name": "Generic Detection Signatures (High/Medium Accuracy)",
+        "block": true,
+        "alarm": true
+      },
+      {
+        "name": "Low Accuracy Signatures",
+        "block": false,
+        "alarm": true
+      }
+    ],
+    "signatures": [
+      {
+        "signatureId": 200004461,
+        "enabled": false
+      }
+    ],
+    "blocking-settings": {
+      "violations": [
+        {
+          "name": "VIOL_ATTACK_SIGNATURE",
+          "alarm": true,
+          "block": true,
+          "learn": true
+        },
+        {
+          "name": "VIOL_PARAMETER_VALUE_METACHAR",
+          "alarm": true,
+          "block": true,
+          "learn": true
+        },
+        {
+          "name": "VIOL_PARAMETER_VALUE_LENGTH",
+          "alarm": true,
+          "block": true,
+          "learn": true
+        },
+        {
+          "name": "VIOL_EVASION",
+          "alarm": true,
+          "block": false,
+          "learn": true
+        }
+      ]
+    },
+    "urls": [
+      {
+        "name": "/login.aspx",
+        "method": "POST",
+        "protocol": "https",
+        "type": "explicit"
+      },
+      {
+        "name": "/Transfer.aspx",
+        "method": "POST",
+        "protocol": "https",
+        "type": "explicit"
+      },
+      {
+        "name": "/Search.aspx",
+        "method": "GET",
+        "protocol": "https",
+        "type": "explicit"
+      },
+      {
+        "name": "/api/v1/payments",
+        "method": "POST",
+        "protocol": "https",
+        "type": "explicit"
+      },
+      {
+        "name": "/api/v1/accounts/*",
+        "method": "GET",
+        "protocol": "https",
+        "type": "wildcard",
+        "wildcardOrder": 2
+      },
+      {
+        "name": "/support/ticket",
+        "method": "POST",
+        "protocol": "https",
+        "type": "explicit"
+      },
+      {
+        "name": "/legacy/report.asp",
+        "method": "*",
+        "protocol": "https",
+        "type": "explicit",
+        "signatureOverrides": [
+          {
+            "signatureId": 200001475,
+            "enabled": false
+          }
+        ]
+      },
+      {
+        "name": "/static/*",
+        "method": "GET",
+        "protocol": "https",
+        "type": "wildcard",
+        "wildcardOrder": 1,
+        "attackSignaturesCheck": false,
+        "description": "static assets, CR-1182 (2021)"
+      },
+      {
+        "name": "*",
+        "method": "*",
+        "protocol": "https",
+        "type": "wildcard",
+        "wildcardOrder": 99,
+        "signatureOverrides": [
+          {
+            "signatureId": 200000098,
+            "enabled": false
+          }
+        ]
+      }
+    ],
+    "parameters": [
+      {
+        "name": "*",
+        "type": "wildcard",
+        "level": "global",
+        "metacharsOnParameterValueCheck": true,
+        "valueMetacharOverrides": [
+          {
+            "metachar": "0x27",
+            "isAllowed": true
+          }
+        ]
+      },
+      {
+        "name": "__VIEWSTATE",
+        "type": "explicit",
+        "level": "global",
+        "description": "ASP.NET WebForms state"
+      },
+      {
+        "name": "password",
+        "type": "explicit",
+        "level": "global",
+        "sensitiveParameter": true
+      },
+      {
+        "name": "comment",
+        "type": "explicit",
+        "level": "url",
+        "url": {
+          "name": "/support/ticket",
+          "method": "POST",
+          "protocol": "https",
+          "type": "explicit"
+        },
+        "attackSignaturesCheck": false
+      },
+      {
+        "name": "body",
+        "type": "explicit",
+        "level": "url",
+        "url": {
+          "name": "/support/ticket",
+          "method": "POST",
+          "protocol": "https",
+          "type": "explicit"
+        },
+        "performStaging": true,
+        "description": "ticket body; staged since 2024"
+      }
+    ],
+    "whitelist-ips": [
+      {
+        "ipAddress": "10.0.0.0",
+        "ipMask": "255.0.0.0",
+        "blockRequests": "never",
+        "neverLearnRequests": false
+      },
+      {
+        "ipAddress": "192.168.50.10",
+        "ipMask": "255.255.255.255",
+        "trustedByPolicyBuilder": true,
+        "description": "QA scanner host"
+      }
+    ]
+  },
+  "modifications": [
+    {
+      "entityChanges": {
+        "enabled": false
+      },
+      "entity": {
+        "signatureId": 200101609
+      },
+      "entityType": "signature",
+      "action": "add-or-update"
+    }
+  ]
+}
