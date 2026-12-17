@@ -11,12 +11,26 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Saeed Zarbi" }]
-keywords = ["waf", "f5", "big-ip", "asm", "advanced-waf", "appsec", "false-positive", "security"]
+keywords = [
+  "waf",
+  "f5",
+  "big-ip",
+  "asm",
+  "advanced-waf",
+  "appsec",
+  "application-security",
+  "false-positive",
+  "security-tools",
+  "devsecops",
+  "cli",
+]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: Information Technology",
   "Intended Audience :: System Administrators",
+  "Intended Audience :: Developers",
+  "Natural Language :: English",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
@@ -31,14 +45,18 @@ dependencies = []
 
 [project.optional-dependencies]
 yaml = ["PyYAML>=6"]
-dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "PyYAML>=6", "build>=1"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "PyYAML>=6", "build>=1", "pre-commit>=3"]
 
 [project.scripts]
 waf-steward = "waf_steward.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/saeedzarbi/waf-steward"
+Repository = "https://github.com/saeedzarbi/waf-steward"
+Documentation = "https://github.com/saeedzarbi/waf-steward/blob/main/docs/formats.md"
+Changelog = "https://github.com/saeedzarbi/waf-steward/blob/main/CHANGELOG.md"
 Issues = "https://github.com/saeedzarbi/waf-steward/issues"
+Security = "https://github.com/saeedzarbi/waf-steward/security/policy"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/waf_steward"]
