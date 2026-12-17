@@ -26,8 +26,8 @@ waf-steward reads an exported ASM policy and request logs, then tells you:
 
 It never changes the device. It proposes; people review, test on staging and apply.
 
-> **Status:** v0.1 (alpha). Offline analysis of exported files. The package is not on PyPI yet;
-> install it from this repository (see [Install](#install)).
+> **Status:** alpha (v0.1.0). Offline analysis of exported files. Rules and report formats may
+> still change between minor versions.
 
 ## Why
 
@@ -160,6 +160,15 @@ flowchart LR
 ```
 
 ## Install
+
+From PyPI (once v0.1.0 is published):
+
+```bash
+pip install waf-steward     # alpha release; add "waf-steward[yaml]" to read OpenAPI specs in YAML
+waf-steward --version
+```
+
+From source:
 
 ```bash
 git clone https://github.com/saeedzarbi/waf-steward.git
