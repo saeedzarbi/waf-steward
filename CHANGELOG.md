@@ -17,6 +17,17 @@ First version.
 - Optional advisor (AI) interface with a no-op implementation.
 - Optional GET-only iControl REST client (library only).
 
+### Fixed after checking public F5 samples
+
+- Policy: unwrap export-policy task responses (`result.file`), accept a UTF-8 BOM, and reject XML
+  exports, REST policy collections and unrelated JSON instead of reading them as an empty policy.
+- Logs: join key=value records that span lines; skip CEF and positional "Remote Server" records
+  with a warning; treat `N/A` in any case as empty; decode `%22` in signature names; map the older
+  violation name "Illegal meta character in parameter value"; do not use `hostname` (the BIG-IP
+  name) as the HTTP Host.
+- violation_details: read `<metachar_index>` (decimal character code).
+- Regression tests in `tests/test_public_formats.py`; sources listed in `docs/formats.md`.
+
 ### Repository
 
 - Polished README, contributing guide, code of conduct, issue/PR templates, CODEOWNERS,

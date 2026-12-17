@@ -388,7 +388,82 @@ def _apply_modifications(policy: Policy, mods: list[Any]) -> None:
                 )
 
 
+#: Sections that identify a declarative ASM / Advanced WAF policy body.
+_POLICY_MARKERS = frozenset(
+    {
+        "urls",
+        "parameters",
+        "signatures",
+        "signature-sets",
+        "blocking-settings",
+        "whitelist-ips",
+        "cookies",
+        "headers",
+        "filetypes",
+        "general",
+        "policy-builder",
+        "enforcementMode",
+        "applicationLanguage",
+        "fullPath",
+        "template",
+    }
+)
+
+
+def unwrap_policy_document(doc: Any) -> Any:
+    """Unwrap containers that carry a policy export.
+
+    * ``{"policy": {...}}`` is returned unchanged (handled by :func:`parse_policy`).
+    * An iControl REST export-policy task state (``GET /mgmt/tm/asm/tasks/export-policy/<id>``
+      with ``inline: true``) stores the exported policy as a JSON *string* in
+      ``result.file`` (sometimes ``file``). Without unwrapping, such a file would parse as
+      an empty policy and every analysis would silently report nothing.
+    """
+    if not isinstance(doc, dict) or "policy" in doc:
+        return doc
+    kind = str(doc.get("kind", ""))
+    candidates: list[Any] = []
+    result = doc.get("result")
+    if isinstance(result, dict):
+        candidates.append(result.get("file"))
+    elif isinstance(result, str):
+        candidates.append(result)
+    candidates.append(doc.get("file"))
+    if not ("export-policy" in kind or any(c is not None for c in candidates)):
+        return doc
+    for c in candidates:
+        if isinstance(c, dict):
+            return c
+        if isinstance(c, str) and c.lstrip().startswith("{"):
+            try:
+                return json.loads(c)
+            except ValueError:
+                continue
+    return doc
+
+
 def load_policy(path: str | Path) -> Policy:
-    with open(path, encoding="utf-8") as fh:
-        doc = json.load(fh)
+    # utf-8-sig: exports saved by Windows tools may start with a UTF-8 BOM.
+    text = Path(path).read_text(encoding="utf-8-sig")
+    if text.lstrip().startswith(("<?xml", "<policy")):
+        raise ValueError(
+            f"{Path(path).name}: this looks like an XML policy export; waf-steward reads the JSON "
+            "policy export (GUI 'Export Policy' with format JSON, or export-policy with format json)"
+        )
+    try:
+        doc = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{Path(path).name}: not valid JSON ({exc.msg} at line {exc.lineno})") from exc
+    doc = unwrap_policy_document(doc)
+    if isinstance(doc, dict) and "items" in doc and "policy" not in doc:
+        raise ValueError(
+            f"{Path(path).name}: this is an iControl REST collection (e.g. GET /mgmt/tm/asm/policies), "
+            "not a policy export; export the policy as JSON first"
+        )
+    body = doc.get("policy", doc) if isinstance(doc, dict) else None
+    if not isinstance(body, dict) or not (_POLICY_MARKERS & body.keys()):
+        raise ValueError(
+            f"{Path(path).name}: not an ASM / Advanced WAF policy export "
+            "(no 'policy' object or known policy sections found)"
+        )
     return parse_policy(doc)
