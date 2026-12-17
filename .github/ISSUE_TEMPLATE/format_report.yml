@@ -1,0 +1,65 @@
+name: False positive / format report
+description: A wrong triage verdict, or an F5 policy or log format that is not parsed correctly.
+title: "format: "
+labels: ["format-support", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!WARNING]
+        > **Mask your data before pasting it here.** WAF logs contain card numbers, national IDs,
+        > IBANs, session cookies and internal addresses. Run `waf-steward mask <file>`, then check
+        > the result by hand. Better still, reproduce the structure with made-up values.
+        > Do not include customer data, host names or IP addresses of real systems.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Report type
+      options:
+        - Triage verdict looks wrong (false positive missed, or attack flagged as false positive)
+        - Policy export not parsed correctly
+        - Log format not parsed correctly
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Input format
+      options:
+        - Policy JSON export
+        - Logs - JSON lines
+        - Logs - JSON / iControl REST events
+        - Logs - CSV
+        - Logs - key=value (Splunk or custom storage format)
+        - Other
+  - type: input
+    id: bigip
+    attributes:
+      label: BIG-IP version
+      placeholder: "e.g. 16.1.x, 17.1.x"
+  - type: textarea
+    id: sample
+    attributes:
+      label: Masked or synthetic sample
+      description: Keep the structure (field names, XML layout) and replace values with fake ones.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Data safety
+      options:
+        - label: I confirm that the sample above is synthetic or masked, and I reviewed it by hand.
+          required: true

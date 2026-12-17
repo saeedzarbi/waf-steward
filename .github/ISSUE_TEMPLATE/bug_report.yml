@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in waf-steward does not work as documented.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not attach real logs, policies or reports.**
+        Mask files with `waf-steward mask <file>` and review them by hand, or attach a small
+        synthetic reproduction. For security vulnerabilities, use
+        [private vulnerability reporting](https://github.com/saeedzarbi/waf-steward/security/advisories/new).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Commands and a minimal synthetic or masked input.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: waf-steward version
+      placeholder: "0.1.0 (output of `waf-steward --version`)"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS
+      placeholder: "Python 3.12 on Ubuntu 24.04"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output (masked)
+      render: shell
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Data safety
+      options:
+        - label: I confirm that nothing in this issue contains real sensitive data.
+          required: true

@@ -1,7 +1,19 @@
+<div align="center">
+
 # waf-steward
 
-Deterministic-first, read-only analysis for **F5 BIG-IP ASM / Advanced WAF** in sensitive
-organisations (banks, payment providers, government services).
+**Deterministic-first, read-only analysis for F5 BIG-IP ASM / Advanced WAF policies.**
+Find false positives, measure exception debt and infer what your applications really look like.
+
+[![CI](https://github.com/saeedzarbi/waf-steward/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saeedzarbi/waf-steward/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://github.com/saeedzarbi/waf-steward/blob/main/pyproject.toml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Status](https://img.shields.io/badge/status-alpha-orange)](CHANGELOG.md)
+[![Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)](pyproject.toml)
+
+</div>
+
+---
 
 waf-steward reads an exported ASM policy and request logs, then tells you:
 
@@ -9,29 +21,97 @@ waf-steward reads an exported ASM policy and request logs, then tells you:
   exception that would fix each one;
 - where the policy has accumulated **exception debt**: broad wildcards, globally disabled
   signatures, trusted IP ranges, exceptions nobody can explain or that no traffic uses;
-- what the application **actually looks like** (endpoints, parameters, value types) when there
-  is no OpenAPI, and where that differs from the policy and from any spec you do have.
+- what each application **actually looks like** (endpoints, parameters, value types) when there
+  is no OpenAPI spec, and where that differs from the policy and from any spec you do have.
 
 It never changes the device. It proposes; people review, test on staging and apply.
 
-> Status: v0.1 (alpha). Offline analysis of exported files. See the [roadmap](#roadmap).
+> **Status:** v0.1 (alpha). Offline analysis of exported files. The package is not on PyPI yet;
+> install it from this repository (see [Install](#install)).
 
 ## Why
 
-Running a WAF in front of legacy and modern apps in a regulated organisation tends to fail in
-three predictable ways:
+Running a WAF in front of legacy and modern applications in a regulated organisation (a bank, a
+payment processor, a government service) tends to fail in three predictable ways:
 
 1. **False positives.** The knowledge needed to tune the policy (which URLs exist, which
    parameter carries a ViewState, rich text, base64 or JSON) sits with development teams and
    reaches the WAF team manually, incompletely and late. Users get blocked; payments fail.
-2. **Exception debt.** Each false positive gets "fixed" with an exception. After a few years
-   the policy is full of wildcard URLs, disabled signatures and trusted ranges with no owner or
+2. **Exception debt.** Each false positive gets "fixed" with an exception. After a few years the
+   policy is full of wildcard URLs, disabled signatures and trusted ranges with no owner or
    reason. Every one of them is a quiet false negative.
 3. **Risky changes.** One wrong block on a payment flow is an incident, so every change needs
-   evidence, a test and an approval, and that slows everything down.
+   evidence, a test and an approval. That slows everything down.
 
 waf-steward makes the first two visible and cheap to act on, and produces the evidence the third
 needs.
+
+## Features
+
+| | Feature | What you get |
+|---|---|---|
+| 🔎 | **False positive triage** | Blocked requests grouped by violation, signature, URL and parameter; ranked by a deterministic score; verdicts `likely_false_positive`, `needs_review`, `likely_true_positive` |
+| 🎯 | **Narrow proposals** | Declarative-policy fragments scoped to one signature on one parameter and one URL; base64 decoding instead of disabling checks; each proposal carries a reason, owner placeholder and review date |
+| 🧾 | **Exception debt audit** | Rules AUD001-AUD012: global signature disables, wildcard exceptions, all checks off, undocumented or unused exceptions, broad trusted IPs, non-blocking critical violations, leftover staging |
+| 🗺️ | **Inferred application profile** | Endpoints, parameters, value types and lengths learned from traffic, for legacy apps without OpenAPI; types and lengths only, never values |
+| 🔀 | **Policy / OpenAPI diff** | Endpoints and parameters in traffic or spec but not modelled in the policy, undocumented endpoints, stale policy URLs |
+| 🛡️ | **Masking** | Card numbers (Luhn), Iranian national IDs, IBAN/Sheba, phones, emails, JWTs, tokens and session cookies are masked before anything is written |
+| 📄 | **Reports for people and CI** | Markdown and JSON reports; stable exit codes with `--fail-on` |
+| 🤖 | **Optional AI layer** | A clean advisor interface, a no-op default; the tool is fully useful without a model |
+
+## Sample output
+
+From the synthetic fixtures in [`examples/`](examples/):
+
+```text
+$ waf-steward triage --policy examples/policy.json --logs examples/requests.jsonl --top 5
+
+| # | Severity | Rule                         | Score | Title                                                                        |
+|---|----------|------------------------------|-------|------------------------------------------------------------------------------|
+| 1 | medium   | triage/likely_false_positive | 98    | VIOL_ATTACK_SIGNATURE sig 200001088 on POST /Transfer.aspx param '__VIEWSTATE' |
+| 2 | medium   | triage/likely_false_positive | 97    | VIOL_ATTACK_SIGNATURE sig 200000098 on POST /support/ticket param 'body'       |
+| 3 | medium   | triage/likely_false_positive | 97    | VIOL_ATTACK_SIGNATURE sig 200003041 on POST /api/v1/payments param 'metadata'  |
+| 4 | medium   | triage/likely_false_positive | 96    | VIOL_PARAMETER_VALUE_METACHAR on GET /Search.aspx param 'q'                    |
+| 5 | medium   | triage/likely_false_positive | 82    | VIOL_PARAMETER_VALUE_LENGTH on POST /Transfer.aspx param 'description'         |
+```
+
+<details>
+<summary>One finding with its evidence and proposal</summary>
+
+```markdown
+### FP-1b9eac3f: VIOL_ATTACK_SIGNATURE sig 200003041 on POST /api/v1/payments param 'metadata'
+
+- Severity: **medium**, rule: triage/likely_false_positive, score: 96.7
+- Blocked values match known benign shapes and show no attack indicators; 32 distinct clients affected.
+- Evidence: 35 requests, 32 clients, window 2026-12-01 09:55:19 .. 2026-12-08 04:47:28
+- Support IDs: 700000000000057390, 700000000000066509, 700000000000064886, ...
+- verdict=likely_false_positive; benign_tags={'base64': 35}; attack={}
+- policy parameter entry: * (wildcard, global)
+- Samples (masked):
+  - POST /api/v1/payments  [metadata=cmVmPTc3NTQ3NjkzMSZjaGFubmVsPW1vYmlsZSZ2PTMuNw==]
+- Proposal (parameter_base64_decoding, validated): Mark parameter 'metadata' on POST /api/v1/payments
+  as base64 so ASM decodes it and keeps inspecting the decoded value (no check is disabled)
+```
+
+```json
+{
+  "parameters": [
+    {
+      "name": "metadata",
+      "type": "explicit",
+      "level": "url",
+      "url": { "name": "/api/v1/payments", "method": "POST", "protocol": "https", "type": "explicit" },
+      "isBase64": true,
+      "description": "waf-steward FP-1b9eac3f: value is base64; decode before signature inspection instead of disabling checks. owner: TBD; review-by: 2027-03-17"
+    }
+  ]
+}
+```
+
+</details>
+
+The SQL injection, XSS and path traversal attempts in the same logs are classified as
+`likely_true_positive` and get no proposal.
 
 ## Design principles
 
@@ -44,32 +124,49 @@ needs.
   proposals. It annotates findings; it never changes a verdict or the device.
 - **Narrow proposals only.** A proposal targets one signature or violation, on one parameter, on
   one URL and method. Policy-wide changes (disabling a signature globally, signature sets,
-  blocking settings, IP exceptions) are rejected by the validator. Every proposal carries a
-  description with the finding ID, reason, owner placeholder and review date, so it does not
-  become tomorrow's exception debt.
+  blocking settings, IP exceptions) are rejected by the validator.
 - **Evidence everywhere.** Every finding carries counts, distinct clients, the time window,
   ASM support IDs and masked sample requests.
-- **Read-only, on-prem, no telemetry.** No network calls (the optional iControl client is a
-  library, GET-only, and not wired to the CLI in v0.1). Zero runtime dependencies.
+- **Read-only, on-prem, no telemetry.** No network calls at runtime. The optional iControl client
+  is a library, GET-only, and not wired to the CLI in v0.1. Zero runtime dependencies.
 
-## Security posture
+## Architecture
 
-- **Masking before output.** Card numbers (Luhn-checked), Iranian national IDs (check digit),
-  IBAN / Sheba (mod-97), Iranian mobile and E.164 numbers, emails, JWTs, Authorization headers,
-  passwords / OTPs / tokens and session cookies (JSESSIONID, ASP.NET_SessionId, PHPSESSID, F5
-  TS cookies) are masked before anything is printed, written or passed to an advisor. Persian
-  and Arabic-Indic digits are normalised first. Reports are masked a second time as a whole.
-- **No raw values in profiles.** The inferred profile stores types and lengths, never values.
-- **Untrusted input.** Log XML with DTDs or entities is refused; parsers ignore malformed
-  entries instead of crashing.
-- Raw values exist only in memory while the rules classify them.
+```mermaid
+flowchart LR
+    P[Policy JSON export] --> PP[policy.py]
+    L[Request logs<br/>JSONL / JSON / CSV / key=value] --> LP[logs.py]
+    O[OpenAPI spec] --> OP[openapi.py]
+
+    PP --> AU[audit.py<br/>exception debt]
+    PP --> TR
+    LP --> TR[triage.py<br/>false positive candidates]
+    LP --> PF[profile.py<br/>inferred app profile]
+    PP --> PF
+    OP --> PF
+
+    TR --> BP[benign.py<br/>deterministic classifiers]
+    TR --> PR[proposals.py<br/>build + validate]
+    TR -. needs_review .-> AI[ai.py<br/>optional advisor]
+    AI -. structured opinion .-> PR
+
+    AU --> RP[report.py<br/>Markdown / JSON]
+    PR --> RP
+    PF --> RP
+    MS[masking.py] --> RP
+    RP --> CLI[cli.py<br/>exit codes]
+
+    IC[icontrol.py<br/>GET-only, library only] -.-> PP
+```
 
 ## Install
 
 ```bash
+git clone https://github.com/saeedzarbi/waf-steward.git
+cd waf-steward
 python -m venv .venv && . .venv/bin/activate
-pip install -e .            # from a checkout (PyPI package: waf-steward, once published)
-pip install -e ".[yaml]"    # optional: read OpenAPI specs in YAML
+pip install -e .            # add ".[yaml]" to read OpenAPI specs in YAML
+waf-steward --version
 ```
 
 Python 3.10+. No runtime dependencies.
@@ -100,38 +197,6 @@ head -n 1 examples/requests.jsonl | waf-steward mask --stats
 ```
 
 `scripts/quickstart.sh` runs the same commands and is executed in CI.
-
-Excerpt of the triage output:
-
-```text
-| # | Severity | Rule                         | Score | Title                                                                        |
-| 1 | medium   | triage/likely_false_positive | 98    | VIOL_ATTACK_SIGNATURE sig 200001088 on POST /Transfer.aspx param '__VIEWSTATE' |
-| 2 | medium   | triage/likely_false_positive | 97    | VIOL_ATTACK_SIGNATURE sig 200000098 on POST /support/ticket param 'body'       |
-| 3 | medium   | triage/likely_false_positive | 97    | VIOL_ATTACK_SIGNATURE sig 200003041 on POST /api/v1/payments param 'metadata'  |
-| 4 | medium   | triage/likely_false_positive | 96    | VIOL_PARAMETER_VALUE_METACHAR on GET /Search.aspx param 'q'                    |
-| 5 | medium   | triage/likely_false_positive | 82    | VIOL_PARAMETER_VALUE_LENGTH on POST /Transfer.aspx param 'description'         |
-```
-
-Each finding then lists evidence and a proposal in F5's declarative policy format, for example
-for the base64 field (decode instead of disabling anything):
-
-```json
-{
-  "parameters": [
-    {
-      "name": "metadata",
-      "type": "explicit",
-      "level": "url",
-      "url": { "name": "/api/v1/payments", "method": "POST", "protocol": "https", "type": "explicit" },
-      "isBase64": true,
-      "description": "waf-steward FP-1b9eac3f: value is base64; decode before signature inspection instead of disabling checks. owner: TBD; review-by: 2027-03-17"
-    }
-  ]
-}
-```
-
-The SQL injection, XSS and path traversal attempts in the same logs are classified as
-`likely_true_positive` and get no proposal.
 
 ## Commands
 
@@ -171,36 +236,35 @@ Triage verdicts: `likely_false_positive` (benign shapes, no attack indicators, b
 `needs_review` (rules undecided; offered to the optional advisor), `likely_true_positive`
 (attack indicators found, including inside URL- or base64-encoded values).
 
-## Inputs and assumptions
+## Inputs and supported formats
 
-See [docs/formats.md](docs/formats.md) for details. In short:
+See [docs/formats.md](docs/formats.md) for details and assumptions.
 
-- **Policy:** the JSON policy export (declarative format, BIG-IP 15.1+): a top-level `policy`
-  object with `urls`, `parameters`, `signatures`, `signature-sets`, `blocking-settings`,
-  `whitelist-ips`, `cookies`, `headers`, plus optional `modifications`. Field names follow
-  F5's declarative schema. Unknown fields are ignored.
-- **Logs:** ASM remote-logging fields (`ip_client`, `uri`, `request_status`, `sig_ids`,
-  `violations`, `violation_details`, ...) as JSON lines, CSV, or key=value lines such as the
-  Splunk storage format. `violation_details` XML is parsed for parameter names and values.
-- For the profile and the "unused exception" check, logs should include passed requests
-  (a logging profile set to log all requests, or a transparent policy). With violation-only logs
-  the tool says so and downgrades those findings.
+| Input | Supported |
+|---|---|
+| Policy | JSON policy export (declarative format, BIG-IP 15.1+); not the XML or `.plc` export |
+| Logs | ASM remote-logging fields as JSON lines, JSON arrays, CSV, or key=value lines (e.g. Splunk storage format); `violation_details` XML |
+| Spec | OpenAPI 3.x / Swagger 2.0 in JSON (YAML with `waf-steward[yaml]`) |
 
-## Architecture
+For the profile and the "unused exception" check, logs should include passed requests (a logging
+profile set to log all requests, or a transparent policy). With violation-only logs the tool says
+so and downgrades those findings.
 
-```text
- policy.json ──> policy.py ─┐
-                            ├─> audit.py ───────────────┐
- logs ───────> logs.py ─────┤                           │
-   (jsonl/csv/kv/XML)       ├─> triage.py ─> proposals.py (build + validate)
-                            │      │  └─> ai.py (optional advisor, masked input, validated output)
-                            │      └─> benign.py (deterministic classifiers)
- openapi ────> openapi.py ──┴─> profile.py (infer + diff)│
-                                                         v
-                     masking.py ──> report.py (Markdown / JSON, masked twice) ──> cli.py (exit codes)
+## Security posture
 
- icontrol.py: optional GET-only iControl REST client (library only in v0.1)
-```
+- **Masking before output.** Card numbers (Luhn-checked), Iranian national IDs (check digit),
+  IBAN / Sheba (mod-97), Iranian mobile and E.164 numbers, emails, JWTs, Authorization headers,
+  passwords / OTPs / tokens and session cookies (JSESSIONID, ASP.NET_SessionId, PHPSESSID, F5
+  TS cookies) are masked before anything is printed, written or passed to an advisor. Persian
+  and Arabic-Indic digits are normalised first. Reports are masked a second time as a whole.
+- **No raw values in profiles.** The inferred profile stores types and lengths, never values.
+- **Untrusted input.** Log XML with DTDs or entities is refused; parsers ignore malformed
+  entries instead of crashing.
+- **Read-only.** No write operations toward any device exist in the codebase.
+- Raw values exist only in memory while the rules classify them.
+
+Found a security issue? Please use [private vulnerability reporting](SECURITY.md) instead of a
+public issue.
 
 ## Roadmap
 
@@ -213,14 +277,22 @@ See [docs/formats.md](docs/formats.md) for details. In short:
 - **Live read-only collection:** policy and event retrieval over iControl REST.
 - **More adapters:** BIG-IP Next / NGINX App Protect policy formats, then other WAFs.
 - Policy diff between two exports, and expiry tracking for exceptions with a review date.
+- Publish the package to PyPI.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup and
+guidelines, and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). **Never attach real logs
+or policies to issues**; mask them first with `waf-steward mask` and review by hand.
 
 ## Development
 
 ```bash
 pip install -e ".[dev]"
+pre-commit install                    # optional
 ruff check src tests examples && ruff format --check src tests examples
 pytest --cov=waf_steward
-python examples/generate_fixtures.py   # regenerate fixtures (deterministic)
+python examples/generate_fixtures.py  # regenerate fixtures (deterministic)
 ```
 
 ## License

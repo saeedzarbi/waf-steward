@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest an improvement or a new capability.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - False positive triage
+        - Exception debt audit
+        - Application profile / OpenAPI
+        - Input formats (policy, logs)
+        - Masking
+        - Reports / CLI
+        - Optional AI advisor
+        - Other
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Design principles
+      description: waf-steward prefers deterministic rules, stays read-only toward devices and proposes only narrow changes.
+      options:
+        - label: I have considered whether this can be solved with deterministic rules before involving AI.
