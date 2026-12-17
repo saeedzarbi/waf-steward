@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-17)
 
 First version.
 
@@ -27,6 +27,17 @@ First version.
   name) as the HTTP Host.
 - violation_details: read `<metachar_index>` (decimal character code).
 - Regression tests in `tests/test_public_formats.py`; sources listed in `docs/formats.md`.
+
+### Audit noise on F5 default templates
+
+- URL entries that differ only by protocol (the `*` URL for http and https) produce one finding
+  instead of two when their settings are the same, e.g. "URL '*' (http/https) is in staging".
+- The global wildcard parameter `*` with meta character checks off and nothing else relaxed, as
+  F5's Rapid Deployment and Fundamental templates ship it, is one low AUD003 finding marked as
+  the template default. If it also has signature overrides, allowed meta characters or signature
+  checks off, it is still reported as high.
+- The built-in `cookie` header, which has signature checks off in every F5 template because
+  cookies are checked as cookie entities, no longer raises AUD005.
 
 ### Repository
 

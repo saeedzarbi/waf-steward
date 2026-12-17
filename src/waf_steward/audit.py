@@ -111,8 +111,32 @@ def _global_signatures(ctx: _Ctx) -> None:
             )
 
 
+def _protocol_twins(urls: list[PolicyUrl]) -> list[list[PolicyUrl]]:
+    """Group URL entries that differ only by protocol (http / https).
+
+    F5 templates define the wildcard URL ``*`` twice, once per protocol. When the twins carry
+    the same settings they are one logical URL and should produce one finding.
+    """
+    groups: dict[tuple[object, ...], list[PolicyUrl]] = {}
+    for u in urls:
+        key = (
+            u.name,
+            u.method,
+            u.type,
+            u.attack_signatures_check,
+            tuple(sorted((o.signature_id or 0, o.enabled) for o in u.signature_overrides)),
+            u.perform_staging,
+            u.description.strip(),
+        )
+        groups.setdefault(key, []).append(u)
+    return list(groups.values())
+
+
 def _urls(ctx: _Ctx) -> None:
-    for u in ctx.policy.urls:
+    for twins in _protocol_twins(ctx.policy.urls):
+        u = twins[0]
+        protocols = sorted({t.protocol for t in twins})
+        suffix = f" ({'/'.join(protocols)})" if len(protocols) > 1 else ""
         target = f"url:{u.method} {u.name}"
         if u.is_wildcard and _has_exception_url(u):
             broad = u.name.strip() in ("*", "/*")
@@ -123,7 +147,7 @@ def _urls(ctx: _Ctx) -> None:
             )
             ctx.add(
                 "AUD002",
-                f"Wildcard URL '{u.name}' carries signature exceptions ({what})",
+                f"Wildcard URL '{u.name}'{suffix} carries signature exceptions ({what})",
                 Severity.HIGH if broad or not u.attack_signatures_check else Severity.MEDIUM,
                 "Exceptions on wildcard URLs apply to every matching path, including endpoints added later.",
                 target,
@@ -131,7 +155,7 @@ def _urls(ctx: _Ctx) -> None:
         elif not u.attack_signatures_check:
             ctx.add(
                 "AUD004",
-                f"All signature checks disabled on URL '{u.name}'",
+                f"All signature checks disabled on URL '{u.name}'{suffix}",
                 Severity.MEDIUM,
                 "Disable only the specific signatures that cause false positives, not all checks.",
                 target,
@@ -139,7 +163,7 @@ def _urls(ctx: _Ctx) -> None:
         if _has_exception_url(u) and not u.description.strip():
             ctx.add(
                 "AUD005",
-                f"URL exception on '{u.name}' has no description",
+                f"URL exception on '{u.name}'{suffix} has no description",
                 Severity.LOW,
                 "No recorded reason, owner or review date. Exception debt grows from entries like this.",
                 target,
@@ -147,18 +171,48 @@ def _urls(ctx: _Ctx) -> None:
         if u.perform_staging:
             ctx.add(
                 "AUD012",
-                f"URL '{u.name}' is in staging",
+                f"URL '{u.name}'{suffix} is in staging",
                 Severity.LOW,
                 "Violations on staged entities are not enforced. Confirm staging is still intended.",
                 target,
             )
 
 
+def _is_default_wildcard_parameter(p: PolicyParameter) -> bool:
+    """The global wildcard parameter ``*`` as F5's default templates ship it.
+
+    In the Rapid Deployment and Fundamental templates this entry has
+    ``metacharsOnParameterValueCheck: false`` and nothing else relaxed: signature checks are
+    on, no signature is overridden and no meta character is explicitly allowed. That is a
+    template default, not an exception someone added, so it is reported once at low severity
+    instead of as a high "exception". Any additional relaxation is treated as before.
+    """
+    return (
+        p.name.strip() == "*"
+        and p.level == "global"
+        and p.attack_signatures_check
+        and not any(not o.enabled for o in p.signature_overrides)
+        and not any(m.get("isAllowed") for m in p.value_metachar_overrides)
+        and not p.check_metachars
+    )
+
+
 def _parameters(ctx: _Ctx) -> None:
     for p in ctx.policy.parameters:
         scope = f" on {p.url}" if p.level == "url" and p.url else " (global)"
         target = f"parameter:{p.name}{scope}"
-        if p.is_wildcard and _has_exception_param(p):
+        if _is_default_wildcard_parameter(p):
+            ctx.add(
+                "AUD003",
+                "Global wildcard parameter '*' does not check meta characters (template default)",
+                Severity.LOW,
+                "Signature checks are still on, but the 'Illegal meta character in value' violation "
+                "is not evaluated for parameters that have no explicit definition. This is how F5's "
+                "Rapid Deployment and Fundamental templates ship. Enable the meta character check if "
+                "your policy relies on that violation.",
+                target,
+            )
+        elif p.is_wildcard and _has_exception_param(p):
             broad = p.name.strip() == "*"
             ctx.add(
                 "AUD003",
@@ -192,7 +246,7 @@ def _parameters(ctx: _Ctx) -> None:
                 "These characters are building blocks of XSS/SQLi. Make sure signatures still inspect this parameter.",
                 target,
             )
-        if _has_exception_param(p) and not p.description.strip():
+        if _has_exception_param(p) and not p.description.strip() and not _is_default_wildcard_parameter(p):
             ctx.add(
                 "AUD005",
                 f"Parameter exception '{p.name}'{scope} has no description",
@@ -222,6 +276,14 @@ def _entities(ctx: _Ctx, entities: list[EntityWithChecks]) -> None:
                 target,
             )
         has_exc = not e.attack_signatures_check or any(not o.enabled for o in e.signature_overrides)
+        # The built-in "cookie" header has signature checks off in every F5 template, because
+        # cookies are inspected as cookie entities. That is not an undocumented exception.
+        if (
+            e.kind == "header"
+            and e.name.strip().lower() == "cookie"
+            and not any(not o.enabled for o in e.signature_overrides)
+        ):
+            has_exc = False
         if has_exc and not e.description.strip():
             ctx.add(
                 "AUD005",
