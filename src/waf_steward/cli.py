@@ -1,0 +1,171 @@
+"""Command line interface.
+
+Exit codes (stable, for CI):
+  0  success, no finding at or above --fail-on
+  1  at least one finding at or above --fail-on
+  2  usage or input error (unreadable/invalid file)
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from waf_steward import __version__
+from waf_steward.audit import audit
+from waf_steward.logs import load_requests
+from waf_steward.masking import mask_with_counts
+from waf_steward.models import Finding, Severity
+from waf_steward.openapi import load_openapi
+from waf_steward.policy import load_policy
+from waf_steward.profile import diff_openapi, diff_profile_policy, infer_profile
+from waf_steward.report import build_report, to_json, to_markdown
+from waf_steward.triage import TriageOptions, triage
+from waf_steward.util import sha256_file
+
+EXIT_OK, EXIT_FINDINGS, EXIT_ERROR = 0, 1, 2
+
+
+def _add_output(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--format", choices=("markdown", "json"), default="markdown", help="report format")
+    p.add_argument("-o", "--output", help="write the report to this file (default: stdout)")
+    p.add_argument(
+        "--fail-on",
+        choices=("none", "info", "low", "medium", "high"),
+        default="none",
+        help="exit 1 if any finding has this severity or higher (for CI)",
+    )
+
+
+def _add_logs(p: argparse.ArgumentParser, required: bool) -> None:
+    p.add_argument("--logs", nargs="+", required=required, metavar="FILE", help="ASM request log file(s)")
+    p.add_argument(
+        "--log-format",
+        choices=("auto", "jsonl", "json", "csv", "kv"),
+        default="auto",
+        help="log format (default: auto-detect)",
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="waf-steward",
+        description="Deterministic-first, read-only analysis of F5 ASM / Advanced WAF policies and logs.",
+    )
+    parser.add_argument("--version", action="version", version=f"waf-steward {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    t = sub.add_parser("triage", help="rank false positive candidates and propose narrow exceptions")
+    t.add_argument("--policy", help="ASM policy JSON export (optional, adds context)")
+    _add_logs(t, required=True)
+    t.add_argument(
+        "--include-alerted", action="store_true", help="also triage alerted (not blocked) requests"
+    )
+    t.add_argument("--min-count", type=int, default=1, help="ignore groups with fewer requests")
+    t.add_argument("--top", type=int, help="show only the top N candidates")
+    t.add_argument(
+        "--advisor",
+        choices=("none",),
+        default="none",
+        help="optional AI advisor for undecided cases (v0.1: none)",
+    )
+    _add_output(t)
+
+    a = sub.add_parser("audit", help="audit exception debt in an ASM policy")
+    a.add_argument("--policy", required=True, help="ASM policy JSON export")
+    _add_logs(a, required=False)
+    _add_output(a)
+
+    pr = sub.add_parser("profile", help="infer an application profile from logs; diff with policy/OpenAPI")
+    _add_logs(pr, required=True)
+    pr.add_argument("--policy", help="ASM policy JSON export to diff against")
+    pr.add_argument("--openapi", help="OpenAPI/Swagger spec (JSON, or YAML with PyYAML)")
+    _add_output(pr)
+
+    an = sub.add_parser("analyze", help="run audit, triage and profile together")
+    an.add_argument("--policy", required=True, help="ASM policy JSON export")
+    _add_logs(an, required=True)
+    an.add_argument("--openapi", help="OpenAPI/Swagger spec")
+    _add_output(an)
+
+    m = sub.add_parser("mask", help="mask sensitive data in a file or stdin")
+    m.add_argument("file", nargs="?", help="input file (default: stdin)")
+    m.add_argument("--stats", action="store_true", help="print counts of masked values to stderr")
+    return parser
+
+
+def _inputs(args: argparse.Namespace) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for key in ("policy", "openapi"):
+        val = getattr(args, key, None)
+        if val:
+            out[key] = f"{Path(val).name} (sha256 {sha256_file(val)[:16]})"
+    for i, log in enumerate(getattr(args, "logs", None) or []):
+        out[f"logs[{i}]"] = f"{Path(log).name} (sha256 {sha256_file(log)[:16]})"
+    return out
+
+
+def _emit(args: argparse.Namespace, report: dict[str, Any]) -> None:
+    text = to_json(report) if args.format == "json" else to_markdown(report)
+    if args.output:
+        Path(args.output).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+
+
+def _exit_code(findings: list[Finding], fail_on: str) -> int:
+    if fail_on == "none":
+        return EXIT_OK
+    threshold = Severity.parse(fail_on).rank
+    return EXIT_FINDINGS if any(f.severity.rank >= threshold for f in findings) else EXIT_OK
+
+
+def _run(args: argparse.Namespace) -> int:
+    if args.command == "mask":
+        text = Path(args.file).read_text(encoding="utf-8") if args.file else sys.stdin.read()
+        res = mask_with_counts(text)
+        sys.stdout.write(res.text)
+        if args.stats:
+            print(f"masked: {res.counts}", file=sys.stderr)
+        return EXIT_OK
+
+    policy = load_policy(args.policy) if getattr(args, "policy", None) else None
+    records = load_requests(args.logs, args.log_format) if getattr(args, "logs", None) else None
+    findings: list[Finding] = []
+    extra: dict[str, Any] = {}
+
+    if args.command in ("audit", "analyze"):
+        assert policy is not None
+        findings += audit(policy, records)
+    if args.command in ("triage", "analyze"):
+        opts = TriageOptions(
+            include_alerted=getattr(args, "include_alerted", False),
+            min_count=getattr(args, "min_count", 1),
+            top=getattr(args, "top", None),
+        )
+        findings += triage(records or [], policy, opts)
+    if args.command in ("profile", "analyze"):
+        prof = infer_profile(records or [])
+        extra["profile"] = prof.to_dict()
+        if policy is not None:
+            findings += diff_profile_policy(prof, policy)
+        if getattr(args, "openapi", None):
+            findings += diff_openapi(load_openapi(args.openapi), prof, policy)
+    if records is not None:
+        extra["records_analyzed"] = len(records)
+    report = build_report(args.command, findings, _inputs(args), extra)
+    _emit(args, report)
+    return _exit_code(findings, args.fail_on)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return _run(args)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"waf-steward: error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
