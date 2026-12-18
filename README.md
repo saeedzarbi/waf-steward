@@ -286,7 +286,6 @@ public issue.
 - **Live read-only collection:** policy and event retrieval over iControl REST.
 - **More adapters:** BIG-IP Next / NGINX App Protect policy formats, then other WAFs.
 - Policy diff between two exports, and expiry tracking for exceptions with a review date.
-- Publish the package to PyPI.
 
 ## Contributing
 
