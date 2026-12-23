@@ -22,6 +22,7 @@ RUNTIME = LAB / "runtime" / "ftw"
 REPORTS = LAB / "reports"
 FTW_VERSION = "2.8.0"
 CRS_TAG = "v4.25.3"
+CRS_COMMIT = "4e35c7cbd92487a2c98d5dda0ed8178965f24775"
 DEST = "http://127.0.0.1:18084"
 INCLUDE = r"9411(00|10)|942100"
 
@@ -83,27 +84,19 @@ def main() -> int:
             ],
             check=True,
         )
-    log_file = RUNTIME / "error.log"
-    copied = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "-f",
-            str(LAB / "compose.evolution.yaml"),
-            "--profile",
-            "ftw",
-            "cp",
-            "waf-ftw:/var/log/nginx/error.log",
-            str(log_file),
-        ],
-        cwd=LAB,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    # Create an empty log if the container path differs; ftw still needs a readable file.
-    if copied.returncode != 0 or not log_file.exists():
-        log_file.write_text("", encoding="utf-8")
+        head = subprocess.run(
+            ["git", "-C", str(crs_dir), "rev-parse", "HEAD"],
+            check=True,
+            text=True,
+            capture_output=True,
+        ).stdout.strip()
+        if head != CRS_COMMIT:
+            raise SystemExit(f"CRS checkout {head} does not match pinned commit {CRS_COMMIT}")
+    log_file = LAB / "runtime" / "ftw-logs" / "error.log"
+    if not log_file.exists():
+        raise SystemExit(
+            "live nginx error log is missing; mount labs/modsecurity-crs/runtime/ftw-logs before running go-ftw"
+        )
     config = RUNTIME / ".ftw.yaml"
     config.write_text(
         "\n".join(
@@ -146,7 +139,8 @@ def main() -> int:
         "returncode": run.returncode,
         "stdout": run.stdout[-8000:],
         "stderr": run.stderr[-4000:],
-        "log_copy_ok": copied.returncode == 0,
+        "crs_commit": CRS_COMMIT,
+        "log_file": str(log_file),
         "notes": [
             "Only fixtures matching the include expression were requested.",
             "This is not full CRS regression coverage.",

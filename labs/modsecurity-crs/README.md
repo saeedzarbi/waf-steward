@@ -122,6 +122,7 @@ The laboratory can run go-ftw `2.8.0` against CRS `v4.25.3` fixtures on
 localhost port `18084` in DetectionOnly mode with `CRS_ENABLE_TEST_MARKER=1`:
 
 ```bash
+mkdir -p labs/modsecurity-crs/runtime/ftw-logs
 docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw up -d --build
 python labs/modsecurity-crs/scripts/run_go_ftw.py
 ```
