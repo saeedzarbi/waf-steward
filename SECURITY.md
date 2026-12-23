@@ -19,7 +19,8 @@ national IDs and session tokens. The project treats that seriously:
 
 | Version | Supported |
 |---|---|
-| 0.1.x (alpha) | Yes |
+| 0.2.x (alpha) | Yes |
+| 0.1.x (alpha) | Security fixes only |
 
 ## Reporting a vulnerability
 

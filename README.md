@@ -2,6 +2,8 @@
 
 # waf-steward
 
+**WAF Steward — Open-source WAF Policy Intelligence, Safety & Governance.**
+
 **Treat WAF Policy Like Code.**
 
 WAF Steward helps security teams understand, review, and validate WAF policy
@@ -23,9 +25,9 @@ evidence before a WAF policy change. F5 ASM / Advanced WAF analysis is the
 original workflow. ModSecurity v3 and OWASP CRS support was added after
 community request and is experimentally validated in a local laboratory.
 
-On the current development branch the tool can inspect a policy snapshot,
-compare two snapshots, review exception metadata, and apply a regression gate
-to labeled laboratory results. It never changes a WAF.
+The tool can inspect a policy snapshot, compare two snapshots, review exception
+metadata, and apply a regression gate to labeled laboratory results. It never
+changes a WAF.
 
 The original F5 workflow reads an exported ASM policy and request logs, then tells you:
 
@@ -38,8 +40,9 @@ The original F5 workflow reads an exported ASM policy and request logs, then tel
 
 It never changes the device. It proposes; people review, test on staging and apply.
 
-> **Status:** alpha (package version remains 0.1.0). Offline analysis of exported
-> files. Rules and report formats may still change between minor versions.
+> **Status:** alpha (v0.2.0). Offline analysis of exported files. Rules and
+> report formats may still change between minor versions. This is not a
+> production-readiness claim.
 
 ## Why
 
@@ -165,10 +168,10 @@ the regression gate. The original F5 modules remain in place.
 
 ## Install
 
-From PyPI (once v0.1.0 is published):
+From PyPI:
 
 ```bash
-pip install waf-steward     # alpha release; add "waf-steward[yaml]" to read OpenAPI specs in YAML
+pip install waf-steward==0.2.0     # alpha release; add "waf-steward[yaml]" to read OpenAPI specs in YAML
 waf-steward --version
 ```
 
@@ -221,7 +224,7 @@ head -n 1 examples/requests.jsonl | waf-steward mask --stats
 
 `scripts/quickstart.sh` runs the same commands and is executed in CI.
 
-## Policy comparison and regression review (development branch)
+## Policy comparison and regression review
 
 Treat WAF policy like code: import a snapshot, compare it with a candidate, review
 exception metadata, and require staging evidence before considering a change.
@@ -239,7 +242,7 @@ becomes newly allowed. Missing evidence is inconclusive. See
 Live laboratory replay and the pinned go-ftw subset require Docker and are
 validated in GitHub Actions.
 
-## Experimental multi-WAF support (development branch)
+## Experimental multi-WAF support
 
 The V2 foundation adds a built-in adapter interface while retaining the existing F5
 CLI. A ModSecurity v3 / OWASP CRS JSON audit-log reader is available:
@@ -347,8 +350,8 @@ public issue.
 
 ## Current limits and roadmap
 
-Implemented on the development branch: canonical snapshots, a ModSecurity
-SecLang subset importer, policy diff, exception lifecycle review, laboratory
+Implemented in v0.2.0: canonical snapshots, a ModSecurity SecLang subset
+importer, policy diff, exception lifecycle review, laboratory
 baseline/candidate comparison, and a regression gate.
 
 Still planned, and not claimed as complete:

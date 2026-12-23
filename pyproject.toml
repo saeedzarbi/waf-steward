@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "waf-steward"
-version = "0.1.0"
-description = "Deterministic-first, read-only analysis of F5 BIG-IP ASM / Advanced WAF policies and logs: false positive triage, exception debt audit, inferred app profiles."
+version = "0.2.0"
+description = "Open-source WAF Policy Intelligence, Safety and Governance. Treat WAF Policy Like Code."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

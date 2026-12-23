@@ -1,18 +1,18 @@
-# Release-readiness checklist for a future v0.2.0
+# Release-readiness checklist for v0.2.0
 
-This document prepares a later release. The package version remains `0.1.0`
-until a release is explicitly approved.
+The maintainer authorized the version change from `0.1.0` to `0.2.0`.
+This remains alpha-stage software.
 
 ## Verdict
 
-**READY WITH DOCUMENTED LIMITATIONS** for continued public evaluation of
-`v2-development`. This is not a production-readiness claim and not approval to
-publish `0.2.0`.
+**READY WITH DOCUMENTED LIMITATIONS**
 
-## Blocking issues for a tagged v0.2.0 release
+This is not a production-readiness claim.
 
-- Package version change still requires explicit maintainer approval
-- `main` has not been updated; this work remains on `v2-development`
+## Blocking issues
+
+None remaining for the tagged `v0.2.0` release after the authorized version
+change, provided CI on the release commit stays green.
 
 ## Non-blocking limitations
 
@@ -35,28 +35,28 @@ collection, authenticated change approval, SARIF, full CRS regression coverage.
 
 See [`docs/security-audit.md`](security-audit.md). Verified gate, import, diff,
 exception, privacy and laboratory-correlation defects were corrected on
-`v2-development`.
+`v2-development` before this release.
 
 ## Verification status
 
-Checked on commit `8f65273` unless noted.
+Laboratory evidence reused from GitHub Actions on commit `6055912`:
 
 | Check | Result |
 |---|---|
-| Local pytest | 268 passed, 1 skipped, 94.07% coverage |
-| GitHub Actions CI | [51425378918](https://github.com/saeedzarbi/waf-steward/actions/runs/51425378918) success; Python 3.10–3.13 |
-| Laboratory workflow | [51425378797](https://github.com/saeedzarbi/waf-steward/actions/runs/51425378797) success |
+| Local pytest before version bump | 268 passed, 1 skipped, 94.07% coverage |
+| GitHub Actions CI | [51426213335](https://github.com/saeedzarbi/waf-steward/actions/runs/51426213335) success; Python 3.10–3.13 |
+| Laboratory workflow | [51426213410](https://github.com/saeedzarbi/waf-steward/actions/runs/51426213410) success |
 | Phase 2 lab | 16 transactions, 12/12 labeled expectations, 0 parser failures |
 | Evolution scenarios | A FAIL, B FAIL, C PASS |
 | go-ftw subset | 164 executed, 164 passed, 0 failed, 5007 skipped by include filter |
-| Packaging | `python -m build` and `twine check` succeeded; wheel installs |
 
 Docker is unavailable on the Windows development machine. Laboratory numbers
-come from GitHub Actions, not from local Docker.
+come from GitHub Actions, not from local Docker. Version-bump changes do not
+alter laboratory configuration.
 
 ## Packaging
 
-The project still builds a `0.1.0` wheel with no mandatory runtime dependencies.
+The project builds a `0.2.0` wheel with no mandatory runtime dependencies.
 
 ## Compatibility
 
@@ -68,10 +68,4 @@ returns 1 by default.
 
 Follow [`examples/policy-evolution/README.md`](../examples/policy-evolution/README.md).
 Offline commands can run without Docker. Laboratory scenarios require Docker.
-Recorded laboratory gate files from run 51425378797 are in
-`examples/policy-evolution/output/`.
-
-## Outstanding release blockers
-
-- Explicit approval to change the package version
-- Maintainer review of known limitations before any public readiness claim
+Recorded laboratory gate files remain in `examples/policy-evolution/output/`.

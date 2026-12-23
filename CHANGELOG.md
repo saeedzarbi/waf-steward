@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased — Pre-release hardening
+## 0.2.0 (2026-12-23)
+
+Alpha release. This version is not a production-readiness claim.
+
+### Policy intelligence and safe policy evolution
+
+- Add a canonical policy snapshot model that keeps F5 and ModSecurity semantics
+  distinct and records import completeness.
+- Add a read-only ModSecurity/CRS SecLang importer for a documented directive
+  subset, with include confinement and explicit unsupported directives.
+- Map existing F5 exports into the canonical model without changing F5 CLI
+  behaviour.
+- Add deterministic policy diff, exception inventory and lifecycle review, and a
+  consolidated change-review report.
+- Add baseline/candidate laboratory comparison and a CI regression gate that
+  rejects labeled security and application-compatibility regressions.
+- Document go-ftw 2.8.0 integration against a pinned CRS 4.25.3 fixture subset.
+
+### Pre-release hardening
 
 - Refuse a regression-gate `PASS` when labels, interruption evidence, corpus
   identity, policy hashes or observations are missing or inconsistent.
@@ -17,24 +35,29 @@
 - Expand the pinned go-ftw subset across XSS, SQLi, LFI and RCE families and
   record the skip breakdown. Skipped tests are not treated as passed.
 
-## Unreleased — Policy intelligence and safe policy evolution
+### Documented limitations
 
-- Add a canonical policy snapshot model that keeps F5 and ModSecurity semantics
-  distinct and records import completeness.
-- Add a read-only ModSecurity/CRS SecLang importer for a documented directive
-  subset, with include confinement and explicit unsupported directives.
-- Map existing F5 exports into the canonical model without changing F5 CLI
-  behaviour.
-- Add deterministic policy diff, exception inventory and lifecycle review, and a
-  consolidated change-review report.
-- Add baseline/candidate laboratory comparison and a CI regression gate that
-  rejects a known synthetic XSS exclusion regression.
-- Document go-ftw 2.8.0 integration against a pinned CRS 4.25.3 fixture subset.
-- Record a successful laboratory run that rejected a synthetic XSS exclusion
-  regression. Later hardening expanded the pinned go-ftw subset; see the lab
-  reports for the current measured counts.
+- ModSecurity import is a documented subset, not a full effective-policy engine.
+- F5 and CRS semantics are not interchangeable.
+- go-ftw coverage is a pinned subset, not the full CRS suite.
+- No live F5 device validation is claimed.
+- Snapshot hashes identify inputs; they are not a tamper-proof audit chain.
 
-## Unreleased — Phase 2 ModSecurity / CRS validation
+### Included from earlier V2 development
+
+- Add an offline adapter interface, shared policy/rule/exclusion scope types, and an F5
+  compatibility adapter without changing the existing default CLI.
+- Add experimental ModSecurity v3 / OWASP CRS JSON audit ingestion, grouped match review,
+  and explicitly analyst-acknowledged, non-deployable parameter exclusion review records.
+- Add a localhost-only Docker lab with ModSecurity v3, OWASP CRS 4.25.3 LTS, a
+  synthetic backend, health checks and audit-log collection.
+- Validate and update the ModSecurity JSON parser against the libModSecurity v3
+  envelope, including `is_interrupted`, producer metadata and real match-variable
+  strings.
+- Distinguish rule matches, confirmed WAF interruption, detection-only events,
+  application HTTP errors and unlabeled cases. HTTP 403 is not treated as a block.
+
+## Earlier development notes — Phase 2 ModSecurity / CRS validation
 
 - Add a localhost-only Docker lab with ModSecurity v3, OWASP CRS 4.25.3 LTS, a
   synthetic backend, health checks and audit-log collection.
@@ -51,14 +74,6 @@
   hygiene.
 - Record a successful GitHub Actions validation run against ModSecurity v3.0.19
   and OWASP CRS 4.25.3, including sanitized lab fixtures.
-
-## Unreleased — V2 foundation
-
-- Add an offline adapter interface, shared policy/rule/exclusion scope types, and an F5
-  compatibility adapter without changing the existing default CLI.
-- Add experimental ModSecurity v3 / OWASP CRS JSON audit ingestion, grouped match review,
-  and explicitly analyst-acknowledged, non-deployable parameter exclusion review records.
-- Add synthetic examples, adapter documentation, and regression/privacy tests.
 
 ## 0.1.0 (2026-12-17)
 

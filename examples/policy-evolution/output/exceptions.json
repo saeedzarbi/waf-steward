@@ -1,8 +1,8 @@
 {
   "tool": "waf-steward",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "command": "exceptions",
-  "generated_at": "2026-12-23T19:55:04+00:00",
+  "generated_at": "2026-12-23T20:14:06+00:00",
   "read_only": true,
   "note": "waf-steward is read-only: nothing in this report has been applied to any device. Proposals must be reviewed, tested on staging and applied through your change process.",
   "inputs": {
