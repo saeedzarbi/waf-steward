@@ -183,6 +183,8 @@ jobs:
         run: |
           ls -la labs/modsecurity-crs/runtime/ftw-logs || true
           wc -c labs/modsecurity-crs/runtime/ftw-logs/error.log || true
+          grep -c "ModSecurity" labs/modsecurity-crs/runtime/ftw-logs/error.log || true
+          grep -c "999999" labs/modsecurity-crs/runtime/ftw-logs/error.log || true
           docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw ps
           docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw exec -T waf-ftw id || true
           docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw exec -T waf-ftw sh -c 'grep -n "error_log\\|id:999999\\|CRS_ENABLE_TEST_MARKER" /etc/nginx/nginx.conf /etc/nginx/conf.d/logging.conf /etc/modsecurity.d/owasp-crs/crs-setup.conf || true'

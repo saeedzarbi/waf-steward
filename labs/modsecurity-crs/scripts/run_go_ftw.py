@@ -69,9 +69,16 @@ def prepare_log_dir() -> Path:
 
 
 def probe_marker(log_file: Path) -> dict[str, Any]:
+    # go-ftw sends marker requests to /status/200. /healthz is answered by nginx
+    # with `return 200` and is not a reliable ModSecurity inspection path.
     request = urllib.request.Request(
-        DEST + "/healthz",
-        headers={"X-CRS-Test": PROBE_MARKER, "User-Agent": "waf-steward-lab/go-ftw"},
+        DEST + "/status/200",
+        headers={
+            "X-CRS-Test": PROBE_MARKER,
+            "User-Agent": "go-ftw test agent",
+            "Host": "localhost",
+            "Accept": "*/*",
+        },
         method="GET",
     )
     status = None
@@ -88,12 +95,15 @@ def probe_marker(log_file: Path) -> dict[str, Any]:
     found = False
     readable = False
     size = 0
+    modsec_mentions = 0
     for _ in range(20):
         if log_file.exists():
             size = log_file.stat().st_size
             readable = os.access(log_file, os.R_OK)
             if readable:
-                found = PROBE_MARKER in log_file.read_text(encoding="utf-8", errors="replace")
+                text = log_file.read_text(encoding="utf-8", errors="replace")
+                found = PROBE_MARKER in text
+                modsec_mentions = text.count("ModSecurity")
                 if found:
                     break
         time.sleep(0.25)
@@ -103,6 +113,8 @@ def probe_marker(log_file: Path) -> dict[str, Any]:
         "marker_found": found,
         "log_readable": readable,
         "log_bytes": size,
+        "modsecurity_mentions": modsec_mentions,
+        "probe_path": "/status/200",
     }
 
 

@@ -132,7 +132,8 @@ python labs/modsecurity-crs/scripts/run_go_ftw.py
 
 The go-ftw listener bind-mounts the nginx log directory and runs as root only
 for that disposable test container, matching the official CRS test setup. The
-runner first confirms that a CRS test marker is written to the live error log.
+runner first confirms that a CRS test marker is written to the live error log
+after a `/status/200` request, which is the path go-ftw uses for markers.
 
 
 The default include expression selects a small XSS/SQLi subset. This is not full
