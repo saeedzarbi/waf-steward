@@ -58,6 +58,8 @@ _SETTINGS = {
     "secargumentslimit",
     "secrequestbodynofileslimit",
 }
+_CONF_SUFFIXES = {".conf", ".config"}
+_CTL = re.compile(r"\bctl:", re.I)
 
 
 @dataclass
@@ -234,6 +236,8 @@ class _Importer:
             return
         if not resolved.is_file():
             _fail("ModSecurity include target is not a readable file")
+        if resolved.suffix.lower() not in _CONF_SUFFIXES:
+            _fail("ModSecurity include target is not a supported configuration file")
         if len(self.seen) >= MAX_FILES:
             _fail("ModSecurity configuration includes too many files")
         text = _read_file(resolved)
@@ -259,7 +263,9 @@ class _Importer:
             parent = base.parent
             if not _is_within(parent, self.root):
                 _fail("ModSecurity include path escapes the policy root")
-            matches = sorted(p for p in parent.glob(base.name) if p.is_file())
+            matches = sorted(
+                p for p in parent.glob(base.name) if p.is_file() and p.suffix.lower() in _CONF_SUFFIXES
+            )
             if not matches:
                 self.unsupported.append(
                     UnsupportedItem(
@@ -286,6 +292,14 @@ class _Importer:
                 _fail("Include requires a single path")
             self.include(tokens[1], current_dir, depth)
             return
+        if key in {"secrule", "secaction", "secdefaultaction"} and _CTL.search(line):
+            self.unsupported.append(
+                UnsupportedItem(
+                    name,
+                    "runtime ctl action is outside the supported import subset",
+                    Provenance("unsupported", source, line_no),
+                )
+            )
         if key == "secruleengine":
             if len(tokens) != 2 or tokens[1].lower() not in _ENGINE:
                 _fail("invalid SecRuleEngine value")
@@ -431,6 +445,8 @@ def import_modsecurity_policy(path: str | Path) -> CanonicalPolicy:
     origin = Path(path)
     if not origin.exists():
         raise OSError(f"policy path not found: {origin.name}")
+    if origin.is_file() and origin.suffix.lower() not in _CONF_SUFFIXES:
+        _fail("ModSecurity policy file must use a .conf or .config suffix")
     if origin.is_dir():
         root = origin
         entries = sorted(
@@ -447,11 +463,32 @@ def import_modsecurity_policy(path: str | Path) -> CanonicalPolicy:
         importer = _Importer(root, origin)
         importer.load(origin, 0)
         policy_id = origin.name
+    seen_ids: set[str] = set()
+    duplicate_ids: list[str] = []
+    for rule in importer.rules:
+        if rule.id in seen_ids and rule.id not in duplicate_ids:
+            duplicate_ids.append(rule.id)
+        seen_ids.add(rule.id)
+    if duplicate_ids:
+        importer.unsupported.append(
+            UnsupportedItem(
+                "SecRule",
+                "duplicate rule identifiers were observed: " + ", ".join(sorted(duplicate_ids)),
+                Provenance("unsupported", importer.files[0] if importer.files else None, None),
+            )
+        )
+    if origin.is_dir():
+        importer.notes.append(
+            "Directory import observes matching files in sorted order. That listing is not a ModSecurity Include graph."
+        )
     completeness = "complete" if not importer.unsupported else "incomplete"
     if importer.unsupported:
         importer.notes.append(
             "Unsupported or incompletely interpreted directives were present; comparison must not claim full semantic equivalence."
         )
+    importer.notes.append(
+        "Completeness means every observed directive was in the supported subset. It is not proof of the installed effective policy."
+    )
     ruleset = (
         "OWASP CRS"
         if importer.ruleset_version or any("OWASP_CRS" in t for r in importer.rules for t in r.tags)
