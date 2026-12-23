@@ -146,7 +146,8 @@ XML-attribute fixtures can run. Baseline and candidate evolution engines keep
 the CRS 4.25.3 LTS default.
 
 The recorded GitHub Actions run
-[51418083072](https://github.com/saeedzarbi/waf-steward/actions/runs/51418083072)
-executed 35 selected tests: 35 passed, 0 failed, 5136 skipped. See
-[`reports/go-ftw-subset.md`](reports/go-ftw-subset.md) and
+[51425378797](https://github.com/saeedzarbi/waf-steward/actions/runs/51425378797)
+executed 164 selected tests: 164 passed, 0 failed, 5007 skipped by the include
+filter. See [`reports/go-ftw-subset.md`](reports/go-ftw-subset.md) and
 [`reports/evolution-validation.md`](reports/evolution-validation.md).
+Skipped tests did not pass. This is not full CRS coverage.

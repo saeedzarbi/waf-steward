@@ -14,6 +14,8 @@
 - Add a synthetic application-compatibility regression candidate for the lab.
 - Pin GitHub Actions to commit SHAs, verify the go-ftw archive checksum, and
   stop uploading raw evolution audit logs.
+- Expand the pinned go-ftw subset across XSS, SQLi, LFI and RCE families and
+  record the skip breakdown. Skipped tests are not treated as passed.
 
 ## Unreleased — Policy intelligence and safe policy evolution
 
@@ -29,7 +31,8 @@
   rejects a known synthetic XSS exclusion regression.
 - Document go-ftw 2.8.0 integration against a pinned CRS 4.25.3 fixture subset.
 - Record a successful laboratory run that rejected a synthetic XSS exclusion
-  regression and executed 35 selected go-ftw tests.
+  regression. Later hardening expanded the pinned go-ftw subset; see the lab
+  reports for the current measured counts.
 
 ## Unreleased — Phase 2 ModSecurity / CRS validation
 

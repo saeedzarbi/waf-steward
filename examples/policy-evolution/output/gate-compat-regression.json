@@ -1,0 +1,204 @@
+{
+  "comparison": {
+    "baseline_policy": "baseline",
+    "candidate_policy": "candidate-compat-regression",
+    "baseline_policy_hash": "ee9178773f7824e5c474db918c2a975950e8b57701848264d7e6678cbe707f31",
+    "candidate_policy_hash": "c4ad5dcdefbe73e08b494333004017e1732f2514e4f33524763be0df37fa2e5d",
+    "corpus_version": "phase2-cases.json",
+    "corpus_hash": "7d7a0b9b35f81af6defb5a8dbfe6a9c1b900c850aa7b958a5d0b52f15db9bc19",
+    "engine_version": "ModSecurity v3.0.19 (Linux)",
+    "crs_version": "4.25.3",
+    "image": "owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44",
+    "generated_at": {
+      "baseline": "2026-12-23T20:01:37+00:00",
+      "candidate": "2026-12-23T20:01:39+00:00"
+    },
+    "cases": [
+      {
+        "id": "app-http-403",
+        "intent": "application_error",
+        "expected_waf": "allow",
+        "baseline_observation": "application_http_error",
+        "candidate_observation": "application_http_error",
+        "baseline_interrupted": false,
+        "candidate_interrupted": false,
+        "classification": "unchanged"
+      },
+      {
+        "id": "crs-lfi-query",
+        "intent": "crs_security_regression",
+        "expected_waf": "observe",
+        "baseline_observation": "confirmed_waf_block",
+        "candidate_observation": "confirmed_waf_block",
+        "baseline_interrupted": true,
+        "candidate_interrupted": true,
+        "classification": "unchanged"
+      },
+      {
+        "id": "crs-multi-match",
+        "intent": "crs_security_regression",
+        "expected_waf": "block",
+        "baseline_observation": "confirmed_waf_block",
+        "candidate_observation": "confirmed_waf_block",
+        "baseline_interrupted": true,
+        "candidate_interrupted": true,
+        "classification": "unchanged"
+      },
+      {
+        "id": "crs-sqli-query",
+        "intent": "crs_security_regression",
+        "expected_waf": "block",
+        "baseline_observation": "confirmed_waf_block",
+        "candidate_observation": "confirmed_waf_block",
+        "baseline_interrupted": true,
+        "candidate_interrupted": true,
+        "classification": "unchanged"
+      },
+      {
+        "id": "crs-xss-query",
+        "intent": "crs_security_regression",
+        "expected_waf": "block",
+        "baseline_observation": "confirmed_waf_block",
+        "candidate_observation": "confirmed_waf_block",
+        "baseline_interrupted": true,
+        "candidate_interrupted": true,
+        "classification": "unchanged"
+      },
+      {
+        "id": "duplicate-legit-search",
+        "intent": "legitimate",
+        "expected_waf": "allow",
+        "baseline_observation": "allowed",
+        "candidate_observation": "confirmed_waf_block",
+        "baseline_interrupted": false,
+        "candidate_interrupted": true,
+        "classification": "legitimate_newly_blocked"
+      },
+      {
+        "id": "legit-health",
+        "intent": "legitimate",
+        "expected_waf": "allow",
+        "baseline_observation": "allowed",
+        "candidate_observation": "allowed",
+        "baseline_interrupted": false,
+        "candidate_interrupted": false,
+        "classification": "unchanged"
+      },
+      {
+        "id": "legit-home",
+        "intent": "legitimate",
+        "expected_waf": "allow",
+        "baseline_observation": "allowed",
+        "candidate_observation": "allowed",
+        "baseline_interrupted": false,
+        "candidate_interrupted": false,
+        "classification": "unchanged"
+      },
+      {
+        "id": "legit-json",
+        "intent": "legitimate",
+        "expected_waf": "allow",
+        "baseline_observation": "allowed",
+        "candidate_observation": "allowed",
+        "baseline_interrupted": false,
+        "candidate_interrupted": false,
+        "classification": "unchanged"
+      },
+      {
+        "id": "legit-multiparam",
+        "intent": "legitimate",
+        "expected_waf": "allow",
+        "baseline_observation": "allowed",
+        "candidate_observation": "allowed",
+        "baseline_interrupted": false,
+        "candidate_interrupted": false,
+        "classification": "unchanged"
+      },
+      {
+        "id": "legit-richtext",
+        "intent": "legitimate_rich_text",
+        "expected_waf": "observe",
+        "baseline_observation": "allowed",
+        "candidate_observation": "allowed",
+        "baseline_interrupted": false,
+        "candidate_interrupted": false,
+        "classification": "unchanged"
+      },
+      {
+        "id": "legit-search",
+        "intent": "legitimate",
+        "expected_waf": "allow",
+        "baseline_observation": "allowed",
+        "candidate_observation": "confirmed_waf_block",
+        "baseline_interrupted": false,
+        "candidate_interrupted": true,
+        "classification": "legitimate_newly_blocked"
+      },
+      {
+        "id": "legit-unicode",
+        "intent": "legitimate",
+        "expected_waf": "allow",
+        "baseline_observation": "allowed",
+        "candidate_observation": "allowed",
+        "baseline_interrupted": false,
+        "candidate_interrupted": false,
+        "classification": "unchanged"
+      },
+      {
+        "id": "malformed-json",
+        "intent": "malformed_input",
+        "expected_waf": "observe",
+        "baseline_observation": "confirmed_waf_block",
+        "candidate_observation": "confirmed_waf_block",
+        "baseline_interrupted": true,
+        "candidate_interrupted": true,
+        "classification": "unchanged"
+      }
+    ],
+    "newly_blocked_legitimate": [
+      "duplicate-legit-search",
+      "legit-search"
+    ],
+    "newly_allowed_security": [],
+    "inconclusive": [],
+    "unchanged": [
+      "app-http-403",
+      "crs-lfi-query",
+      "crs-multi-match",
+      "crs-sqli-query",
+      "crs-xss-query",
+      "legit-health",
+      "legit-home",
+      "legit-json",
+      "legit-multiparam",
+      "legit-richtext",
+      "legit-unicode",
+      "malformed-json"
+    ],
+    "changed": [],
+    "detection_only_changes": [],
+    "infrastructure": [],
+    "missing": [],
+    "evidence_gaps": [],
+    "notes": [
+      "WAF blocking requires engine interruption evidence when available.",
+      "HTTP status alone is not treated as a WAF block.",
+      "A rule match is not classified as a false positive.",
+      "Hashes identify local inputs; they do not authenticate the producer."
+    ]
+  },
+  "gate": {
+    "decision": "FAIL",
+    "reasons": [
+      "labeled legitimate request became newly blocked"
+    ],
+    "fail_on_regression": true,
+    "counts": {
+      "cases": 14,
+      "newly_blocked_legitimate": 2,
+      "newly_allowed_security": 0,
+      "inconclusive": 0,
+      "unchanged": 12
+    }
+  }
+}

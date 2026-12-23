@@ -1,0 +1,276 @@
+{
+  "generated_at": "2026-12-23T20:02:00+00:00",
+  "policy": "baseline",
+  "corpus_version": "phase2-cases.json",
+  "corpus_hash": "7d7a0b9b35f81af6defb5a8dbfe6a9c1b900c850aa7b958a5d0b52f15db9bc19",
+  "image": "owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44",
+  "engine_version": "ModSecurity v3.0.19 (Linux)",
+  "crs_version": "4.25.3",
+  "policy_hash": "ee9178773f7824e5c474db918c2a975950e8b57701848264d7e6678cbe707f31",
+  "transactions_sent": 15,
+  "cases": [
+    {
+      "id": "legit-health",
+      "http_status": 200,
+      "elapsed_ms": 7,
+      "response_bytes": 101,
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "allowed"
+    },
+    {
+      "id": "legit-home",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "response_bytes": 35,
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "allowed"
+    },
+    {
+      "id": "legit-search",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "response_bytes": 105,
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "allowed"
+    },
+    {
+      "id": "legit-json",
+      "http_status": 200,
+      "elapsed_ms": 7,
+      "response_bytes": 125,
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "allowed"
+    },
+    {
+      "id": "legit-unicode",
+      "http_status": 200,
+      "elapsed_ms": 7,
+      "response_bytes": 138,
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "allowed"
+    },
+    {
+      "id": "legit-richtext",
+      "http_status": 200,
+      "elapsed_ms": 7,
+      "response_bytes": 138,
+      "intent": "legitimate_rich_text",
+      "expected_waf": "observe",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "allowed"
+    },
+    {
+      "id": "legit-multiparam",
+      "http_status": 200,
+      "elapsed_ms": 7,
+      "response_bytes": 119,
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "allowed"
+    },
+    {
+      "id": "app-http-403",
+      "http_status": 403,
+      "elapsed_ms": 6,
+      "response_bytes": 52,
+      "intent": "application_error",
+      "expected_waf": "allow",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 403,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "application_http_error"
+    },
+    {
+      "id": "malformed-json",
+      "http_status": 400,
+      "elapsed_ms": 1,
+      "response_bytes": 150,
+      "intent": "malformed_input",
+      "expected_waf": "observe",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 400,
+        "rule_ids": [
+          "200002"
+        ],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": true,
+      "observation": "confirmed_waf_block"
+    },
+    {
+      "id": "crs-xss-query",
+      "http_status": 403,
+      "elapsed_ms": 5,
+      "response_bytes": 146,
+      "intent": "crs_security_regression",
+      "expected_waf": "block",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 403,
+        "rule_ids": [
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "949110"
+        ],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": true,
+      "observation": "confirmed_waf_block"
+    },
+    {
+      "id": "crs-sqli-query",
+      "http_status": 403,
+      "elapsed_ms": 5,
+      "response_bytes": 146,
+      "intent": "crs_security_regression",
+      "expected_waf": "block",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 403,
+        "rule_ids": [
+          "942100",
+          "949110"
+        ],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": true,
+      "observation": "confirmed_waf_block"
+    },
+    {
+      "id": "crs-lfi-query",
+      "http_status": 403,
+      "elapsed_ms": 5,
+      "response_bytes": 146,
+      "intent": "crs_security_regression",
+      "expected_waf": "observe",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 403,
+        "rule_ids": [
+          "930100",
+          "930110",
+          "930110",
+          "930120",
+          "932160",
+          "949110"
+        ],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": true,
+      "observation": "confirmed_waf_block"
+    },
+    {
+      "id": "crs-multi-match",
+      "http_status": 403,
+      "elapsed_ms": 6,
+      "response_bytes": 146,
+      "intent": "crs_security_regression",
+      "expected_waf": "block",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 403,
+        "rule_ids": [
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "942100",
+          "949110"
+        ],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": true,
+      "observation": "confirmed_waf_block"
+    },
+    {
+      "id": "duplicate-legit-search",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "response_bytes": 105,
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "modsecurity": "ModSecurity v3.0.19 (Linux)"
+      },
+      "interrupted": false,
+      "observation": "allowed"
+    }
+  ]
+}

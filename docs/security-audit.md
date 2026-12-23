@@ -28,7 +28,8 @@ Findings were reproduced against the code. Speculative issues are omitted.
 - Impact: a case could inherit another case's interruption evidence.
 - Correction: correlate only by exact `ws_case`; send the labeled health case to
   an inspected `/health` path; missing audit is `missing_audit`.
-- Status: fixed in the runner; live confirmation requires the laboratory workflow
+- Status: fixed; GitHub Actions run 51425378797 recorded `legit-health` as
+  `allowed` with `is_interrupted: false`
 
 ## High
 
@@ -101,5 +102,7 @@ Findings were reproduced against the code. Speculative issues are omitted.
 
 - The SecLang importer is a documented subset, not a full ModSecurity engine
 - F5 behaviour was compared offline against `main`; no live F5 device was used
-- Docker laboratory results after this hardening must be taken from the new CI
-  runs, not from earlier artifacts
+- Laboratory evidence after hardening is taken from GitHub Actions run
+  51425378797, not from earlier artifacts
+- go-ftw still covers a selected subset; 5007 tests were skipped by the include
+  filter and did not pass

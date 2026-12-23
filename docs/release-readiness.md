@@ -3,12 +3,16 @@
 This document prepares a later release. The package version remains `0.1.0`
 until a release is explicitly approved.
 
-## Blocking issues
+## Verdict
+
+**READY WITH DOCUMENTED LIMITATIONS** for continued public evaluation of
+`v2-development`. This is not a production-readiness claim and not approval to
+publish `0.2.0`.
+
+## Blocking issues for a tagged v0.2.0 release
 
 - Package version change still requires explicit maintainer approval
-- Laboratory workflows must be re-run on the hardening commit; earlier lab
-  numbers are historical
-- Public demonstration of scenarios A-C requires those new laboratory results
+- `main` has not been updated; this work remains on `v2-development`
 
 ## Non-blocking limitations
 
@@ -19,6 +23,8 @@ until a release is explicitly approved.
 - Docker is required for live laboratory replay
 - No live F5 device validation is claimed
 - Snapshot hashes identify inputs; they are not a tamper-proof audit chain
+- The go-ftw listener still runs as root so bind-mounted nginx logs remain
+  writable, matching the official CRS test setup
 
 ## Future enhancements
 
@@ -27,18 +33,26 @@ collection, authenticated change approval, SARIF, full CRS regression coverage.
 
 ## Security-critical findings
 
-See [`docs/security-audit.md`](security-audit.md). The gate, include
-confinement, duplicate-rule handling and laboratory correlation defects found
-in this review were corrected on `v2-development`.
+See [`docs/security-audit.md`](security-audit.md). Verified gate, import, diff,
+exception, privacy and laboratory-correlation defects were corrected on
+`v2-development`.
 
 ## Verification status
 
-Re-run these checks on the release commit. Do not copy earlier numbers forward
-without verification.
+Checked on commit `8f65273` unless noted.
 
-Local hardening verification is recorded after the test run in the final
-engineering report. Laboratory and go-ftw evidence must come from GitHub
-Actions because Docker is unavailable on the Windows development machine.
+| Check | Result |
+|---|---|
+| Local pytest | 268 passed, 1 skipped, 94.07% coverage |
+| GitHub Actions CI | [51425378918](https://github.com/saeedzarbi/waf-steward/actions/runs/51425378918) success; Python 3.10–3.13 |
+| Laboratory workflow | [51425378797](https://github.com/saeedzarbi/waf-steward/actions/runs/51425378797) success |
+| Phase 2 lab | 16 transactions, 12/12 labeled expectations, 0 parser failures |
+| Evolution scenarios | A FAIL, B FAIL, C PASS |
+| go-ftw subset | 164 executed, 164 passed, 0 failed, 5007 skipped by include filter |
+| Packaging | `python -m build` and `twine check` succeeded; wheel installs |
+
+Docker is unavailable on the Windows development machine. Laboratory numbers
+come from GitHub Actions, not from local Docker.
 
 ## Packaging
 
@@ -54,9 +68,10 @@ returns 1 by default.
 
 Follow [`examples/policy-evolution/README.md`](../examples/policy-evolution/README.md).
 Offline commands can run without Docker. Laboratory scenarios require Docker.
+Recorded laboratory gate files from run 51425378797 are in
+`examples/policy-evolution/output/`.
 
 ## Outstanding release blockers
 
 - Explicit approval to change the package version
-- Successful CI and laboratory workflows on the release commit
 - Maintainer review of known limitations before any public readiness claim

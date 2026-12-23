@@ -26,3 +26,13 @@ code=$?
 set -e
 echo "review exit: $code (3 = INCONCLUSIVE without replay evidence)"
 test "$code" -eq 3
+
+echo "== recorded laboratory gate decisions from GitHub Actions"
+python - <<'PY'
+import json
+from pathlib import Path
+root = Path("examples/policy-evolution/output")
+for name in ("gate-security-regression.json", "gate-compat-regression.json", "gate-corrected.json"):
+    payload = json.loads((root / name).read_text(encoding="utf-8"))
+    print(f"{name}: {payload['gate']['decision']}")
+PY

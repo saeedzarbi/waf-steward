@@ -70,8 +70,25 @@ replay files or labels produce `INCONCLUSIVE` or invalid input, never `PASS`.
 On Windows PowerShell, set `$env:CANDIDATE_POLICY` before starting Compose and
 `evolve.py`.
 
+Recorded laboratory results from GitHub Actions run
+[51425378797](https://github.com/saeedzarbi/waf-steward/actions/runs/51425378797)
+on commit `8f65273`:
+
+| Scenario | Gate | Exit | Observed change |
+|---|---|---|---|
+| A security regression | FAIL | 1 | `crs-xss-query` newly allowed |
+| B compatibility regression | FAIL | 1 | `legit-search` and `duplicate-legit-search` newly blocked |
+| C corrected candidate | PASS | 0 | 14/14 unchanged |
+| D incomplete evidence | INCONCLUSIVE | 3 | covered by deterministic tests |
+
+Machine-readable files: [`output/gate-security-regression.json`](output/gate-security-regression.json),
+[`output/gate-compat-regression.json`](output/gate-compat-regression.json),
+[`output/gate-corrected.json`](output/gate-corrected.json).
+
 Laboratory numbers in this directory are updated only from executed runs. Do
 not treat expected results as observations.
+
+CI: [51425378918](https://github.com/saeedzarbi/waf-steward/actions/runs/51425378918).
 
 Shut down with:
 

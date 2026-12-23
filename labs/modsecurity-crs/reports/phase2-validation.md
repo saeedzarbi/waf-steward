@@ -1,6 +1,6 @@
 # Phase 2 ModSecurity / CRS validation report
 
-Generated: 2026-12-23T18:48:41+00:00
+Generated: 2026-12-23T20:01:24+00:00
 
 ## Environment
 
@@ -18,15 +18,14 @@ nginx version: nginx/1.30.9`
 - Parser failures: 0
 - Privacy checks: pass
 - Classification metrics: omitted: no independently labeled false-positive set
-- Unit tests: 216 passed, 1 skipped (Docker lab test skipped without local Docker)
-- Coverage: 94%
-- GitHub Actions lab workflow: success on commit `d8f3404` (run 51410910850)
+- GitHub Actions lab workflow: success on commit `8f65273` (run 51425378797)
+- `legit-health` now uses `/health` and has interruption evidence `False`
 
 ## Cases
 
 | Case | Intent | Expected | Observed | HTTP | Interrupted | Rules |
 |---|---|---|---|---|---|---|
-| legit-health | legitimate | allow | allowed | 200 |  |  |
+| legit-health | legitimate | allow | allowed | 200 | False |  |
 | legit-home | legitimate | allow | allowed | 200 | False |  |
 | legit-search | legitimate | allow | allowed | 200 | False |  |
 | legit-json | legitimate | allow | allowed | 200 | False |  |
