@@ -376,6 +376,12 @@ def _outcome_notes(records: list[RequestRecord]) -> list[str]:
 
 class ModSecurityAdapter(BaseWAFAdapter):
     name = "modsecurity"
+    supports_policy = True
+
+    def load_policy(self, path: str | Path) -> PolicySnapshot:
+        from waf_steward.seclang import import_modsecurity_policy
+
+        return PolicySnapshot(self.name, import_modsecurity_policy(path))
 
     def load_events(self, paths: Iterable[str | Path], fmt: str = "auto") -> list[RequestRecord]:
         records: list[RequestRecord] = []
@@ -393,8 +399,8 @@ class ModSecurityAdapter(BaseWAFAdapter):
         options: TriageOptions,
         reviewed_cases: frozenset[str] = frozenset(),
     ) -> list[Finding]:
-        if policy is not None:
-            raise ValueError("ModSecurity policy import is not supported")
+        if policy is not None and policy.adapter != self.name:
+            raise ValueError("policy snapshot is not a ModSecurity policy")
         if options.min_count < 1 or (options.top is not None and options.top < 1):
             raise ValueError("ModSecurity limits must be positive")
         grouped: dict[tuple[str, ...], list[tuple[RequestRecord, ExclusionScope | None]]] = defaultdict(list)
