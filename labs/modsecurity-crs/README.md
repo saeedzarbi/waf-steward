@@ -142,3 +142,9 @@ CRS regression coverage. Results are written to `reports/go-ftw-validation.json`
 The go-ftw listener enables `tx.crs_xml_attr_inspect` so the selected official
 XML-attribute fixtures can run. Baseline and candidate evolution engines keep
 the CRS 4.25.3 LTS default.
+
+The recorded GitHub Actions run
+[51418083072](https://github.com/saeedzarbi/waf-steward/actions/runs/51418083072)
+executed 35 selected tests: 35 passed, 0 failed, 5136 skipped. See
+[`reports/go-ftw-subset.md`](reports/go-ftw-subset.md) and
+[`reports/evolution-validation.md`](reports/evolution-validation.md).

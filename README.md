@@ -224,6 +224,8 @@ A policy change alone is not a confirmed vulnerability. The regression gate fail
 when a labeled legitimate request becomes newly blocked or a labeled security case
 becomes newly allowed. Missing evidence is inconclusive. See
 [`examples/policy-evolution/README.md`](examples/policy-evolution/README.md).
+Live laboratory replay and the pinned go-ftw subset require Docker and are
+validated in GitHub Actions.
 
 ## Experimental multi-WAF support (development branch)
 
@@ -272,7 +274,9 @@ Docker is optional for unit tests.
 Common options: `--format markdown|json`, `-o FILE`, `--fail-on none|info|low|medium|high`,
 `--log-format auto|jsonl|json|csv|kv`. Triage: `--include-alerted`, `--min-count`, `--top`.
 
-Exit codes: `0` OK, `1` a finding at or above `--fail-on`, `2` usage or input error.
+Exit codes: `0` OK, `1` a finding at or above `--fail-on` or a regression-gate
+`FAIL`, `2` usage or input error, `3` regression-gate `INCONCLUSIVE` on the new
+policy-evolution commands. Existing F5 commands keep their previous exit codes.
 
 ### Rules
 
@@ -327,20 +331,22 @@ so and downgrades those findings.
 Found a security issue? Please use [private vulnerability reporting](SECURITY.md) instead of a
 public issue.
 
-## Roadmap
+## Current limits and roadmap
 
-- **Staging replay regression tests:** replay benign samples and attack payloads against a staging
-  virtual server before and after a proposed change; fail CI on new false positives or new misses.
+Implemented on the development branch: canonical snapshots, a ModSecurity
+SecLang subset importer, policy diff, exception lifecycle review, laboratory
+baseline/candidate comparison, and a regression gate.
+
+Still planned, and not claimed as complete:
+
 - **Optional LLM triage layer:** a local-model advisor (no cloud) for `needs_review` cases,
   behind the existing interface and validator.
 - **Change requests with an audit log:** turn validated proposals into change requests with
   approver, evidence bundle, rollback plan and a tamper-evident history.
 - **Live read-only collection:** policy and event retrieval over iControl REST.
 - **More adapters:** BIG-IP Next / NGINX App Protect, Coraza and FortiWeb.
-- Policy Health Score, policy diff and drift detection.
-- Exception debt lifecycle, expiry tracking and evidence-driven false-positive review.
-- SARIF reporting, GitHub Action packaging and an optional local advisor.
-- Policy diff between two exports, and expiry tracking for exceptions with a review date.
+- Policy Health Score and SARIF reporting.
+- Full CRS regression coverage and production change approval.
 
 ## Contributing
 

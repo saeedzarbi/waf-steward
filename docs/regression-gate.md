@@ -13,3 +13,9 @@ Default gate:
 - `INCONCLUSIVE` (exit 3): critical evidence is missing or incomplete
 
 The gate never deploys a policy.
+
+The recorded laboratory run
+[51418083072](https://github.com/saeedzarbi/waf-steward/actions/runs/51418083072)
+rejected the synthetic XSS exclusion candidate and passed the corrected
+candidate. Details are in
+[`labs/modsecurity-crs/reports/evolution-validation.md`](../labs/modsecurity-crs/reports/evolution-validation.md).

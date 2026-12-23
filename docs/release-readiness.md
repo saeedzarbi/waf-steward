@@ -13,9 +13,19 @@ until a release is explicitly approved.
 
 ## Test evidence
 
-Record the latest local unit-test count, coverage and GitHub Actions URLs from
-the development branch at release time. Do not copy historical numbers without
-re-running the checks.
+Verified on `v2-development` commit `aafa884`:
+
+- Local unit tests: 240 passed, 1 skipped
+- Local coverage: 90% (`3155` statements, `301` missed)
+- CI: [51418083065](https://github.com/saeedzarbi/waf-steward/actions/runs/51418083065)
+- Laboratory workflow: [51418083072](https://github.com/saeedzarbi/waf-steward/actions/runs/51418083072)
+- Phase 2 lab: 16 transactions, 12/12 comparable expectations, 0 parser failures
+- Evolution regression candidate: gate FAIL, `crs-xss-query` newly allowed
+- Corrected candidate: gate PASS, 14/14 unchanged
+- go-ftw subset: 35 executed, 35 passed, 0 failed, 5136 skipped
+
+Re-run these checks on any later release commit. Do not copy these numbers
+forward without verification.
 
 ## Known limitations
 

@@ -13,6 +13,8 @@
 - Add baseline/candidate laboratory comparison and a CI regression gate that
   rejects a known synthetic XSS exclusion regression.
 - Document go-ftw 2.8.0 integration against a pinned CRS 4.25.3 fixture subset.
+- Record a successful laboratory run that rejected a synthetic XSS exclusion
+  regression and executed 35 selected go-ftw tests.
 
 ## Unreleased — Phase 2 ModSecurity / CRS validation
 
