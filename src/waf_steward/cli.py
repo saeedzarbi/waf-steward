@@ -15,15 +15,14 @@ from pathlib import Path
 from typing import Any
 
 from waf_steward import __version__
+from waf_steward.adapters import ADAPTERS, get_adapter
 from waf_steward.audit import audit
-from waf_steward.logs import load_requests
 from waf_steward.masking import mask_with_counts
 from waf_steward.models import Finding, Severity
 from waf_steward.openapi import load_openapi
-from waf_steward.policy import load_policy
 from waf_steward.profile import diff_openapi, diff_profile_policy, infer_profile
 from waf_steward.report import build_report, to_json, to_markdown
-from waf_steward.triage import TriageOptions, triage
+from waf_steward.triage import TriageOptions
 from waf_steward.util import sha256_file
 
 EXIT_OK, EXIT_FINDINGS, EXIT_ERROR = 0, 1, 2
@@ -53,7 +52,7 @@ def _add_logs(p: argparse.ArgumentParser, required: bool) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="waf-steward",
-        description="Deterministic-first, read-only analysis of F5 ASM / Advanced WAF policies and logs.",
+        description="Offline, read-only WAF analysis (F5 and experimental ModSecurity).",
     )
     parser.add_argument("--version", action="version", version=f"waf-steward {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -71,6 +70,14 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("none",),
         default="none",
         help="optional AI advisor for undecided cases (v0.1: none)",
+    )
+    t.add_argument("--adapter", choices=tuple(ADAPTERS), default="f5", help="WAF input adapter")
+    t.add_argument(
+        "--reviewed-case",
+        action="append",
+        default=[],
+        metavar="ID",
+        help="ModSecurity case independently reviewed by an analyst; repeatable",
     )
     _add_output(t)
 
@@ -132,8 +139,10 @@ def _run(args: argparse.Namespace) -> int:
             print(f"masked: {res.counts}", file=sys.stderr)
         return EXIT_OK
 
-    policy = load_policy(args.policy) if getattr(args, "policy", None) else None
-    records = load_requests(args.logs, args.log_format) if getattr(args, "logs", None) else None
+    adapter = get_adapter(getattr(args, "adapter", "f5"))
+    snapshot = adapter.load_policy(args.policy) if getattr(args, "policy", None) else None
+    policy = snapshot.native if snapshot else None
+    records = adapter.load_events(args.logs, args.log_format) if getattr(args, "logs", None) else None
     findings: list[Finding] = []
     extra: dict[str, Any] = {}
 
@@ -146,7 +155,11 @@ def _run(args: argparse.Namespace) -> int:
             min_count=getattr(args, "min_count", 1),
             top=getattr(args, "top", None),
         )
-        findings += triage(records or [], policy, opts)
+        findings += adapter.triage(
+            records or [], snapshot, opts, frozenset(getattr(args, "reviewed_case", []))
+        )
+        if adapter.name != "f5":
+            extra["adapter"] = adapter.name
     if args.command in ("profile", "analyze"):
         prof = infer_profile(records or [])
         extra["profile"] = prof.to_dict()

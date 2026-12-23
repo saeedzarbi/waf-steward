@@ -207,6 +207,20 @@ head -n 1 examples/requests.jsonl | waf-steward mask --stats
 
 `scripts/quickstart.sh` runs the same commands and is executed in CI.
 
+## Experimental multi-WAF support (development branch)
+
+The V2 foundation adds a built-in adapter interface while retaining the existing F5
+CLI. An initial ModSecurity v3 / OWASP CRS JSON audit-log reader is available:
+
+```bash
+waf-steward triage --adapter modsecurity --logs examples/modsecurity-audit.jsonl
+```
+
+It reports rule matches for analyst review, not confirmed false positives. A confirmed
+case can be marked for a structured parameter-level exclusion review; no executable
+configuration is emitted or applied. See [adapter guide](docs/adapters.md) for limits,
+the review workflow and supported formats.
+
 ## Commands
 
 | Command | Input | What it does |

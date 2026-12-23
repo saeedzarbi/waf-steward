@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — V2 foundation
+
+- Add an offline adapter interface, shared policy/rule/exclusion scope types, and an F5
+  compatibility adapter without changing the existing default CLI.
+- Add experimental ModSecurity v3 / OWASP CRS JSON audit ingestion, grouped match review,
+  and explicitly analyst-acknowledged, non-deployable parameter exclusion review records.
+- Add synthetic examples, adapter documentation, and regression/privacy tests.
+
 ## 0.1.0 (2026-12-17)
 
 First version.
