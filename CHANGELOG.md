@@ -3,7 +3,7 @@
 ## Unreleased — Pre-release hardening
 
 - Refuse a regression-gate `PASS` when labels, interruption evidence, corpus
-  identity or observations are missing or inconsistent.
+  identity, policy hashes or observations are missing or inconsistent.
 - Reject duplicate JSON keys in replay results, exception metadata and
   ModSecurity audit logs.
 - Mark duplicate SecLang rule IDs and runtime `ctl` actions as incomplete imports.

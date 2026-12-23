@@ -92,14 +92,16 @@ def _label(case: dict[str, Any], key: str) -> str | None:
 
 def _identity_gaps(baseline: dict[str, Any], candidate: dict[str, Any]) -> list[str]:
     gaps: list[str] = []
-    present = [key for key in IDENTITY_KEYS if key in baseline or key in candidate]
-    for key in present:
+    for key in IDENTITY_KEYS:
         left = baseline.get(key)
         right = candidate.get(key)
         if left in (None, "") or right in (None, ""):
             gaps.append(f"{key} is missing from baseline or candidate evidence")
         elif left != right:
             gaps.append(f"{key} differs between baseline and candidate evidence")
+    for side, payload in (("baseline", baseline), ("candidate", candidate)):
+        if payload.get("policy_hash") in (None, ""):
+            gaps.append(f"{side} policy_hash is missing from replay evidence")
     return gaps
 
 

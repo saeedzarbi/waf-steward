@@ -36,6 +36,20 @@ Findings were reproduced against the code. Speculative issues are omitted.
 
 - Status: fixed; missing labels are INCONCLUSIVE
 
+### GATE-003 — Gate could PASS when corpus, engine or policy identity was absent from both files
+
+- Files: `src/waf_steward/replay.py` (`_identity_gaps`)
+- Reproduction: compare two labeled, unchanged result files that omit `corpus_hash`,
+  `engine_version`, `crs_version`, `image` and `policy_hash`.
+- Impact: a PASS could be issued without evidence that both sides used the same
+  corpus and engine, or that each result belonged to a policy snapshot.
+- Correction: PASS now requires matching corpus/engine/CRS/image identity and a
+  policy hash on both files. Different baseline and candidate policy hashes remain
+  allowed.
+- Tests: `tests/test_replay_gate.py`
+- Status: fixed after the first hardening push; laboratory files already record
+  these identity fields.
+
 ### IMP-001 — Duplicate rule IDs were imported as complete and last-wins in diff
 
 - Files: `seclang.py`, `diff.py`

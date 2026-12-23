@@ -25,8 +25,9 @@ interruption evidence. HTTP status alone is not treated as a block.
 - a required case is skipped
 - interruption evidence is missing or conflicts with the observation
 - an observation is unsupported
-- corpus, engine, CRS or image identity is present on one side and missing or
-  different on the other
+- corpus, engine, CRS or image identity is missing from either result file or
+  differs between them
+- baseline or candidate policy hash is missing
 - a behavioral change cannot be classified as a labeled regression
 
 Missing evidence is not treated as unchanged behaviour.

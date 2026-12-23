@@ -52,15 +52,45 @@ def test_missing_evidence_is_inconclusive_not_pass():
     assert gate_exit_code(gate["decision"], True) == 3
 
 
+def _identity(**overrides):
+    payload = {
+        "corpus_hash": "corpus-aaa",
+        "corpus_version": "phase2-cases.json",
+        "engine_version": "ModSecurity v3.0.19 (Linux)",
+        "crs_version": "4.25.3",
+        "image": "owasp/modsecurity-crs@sha256:lab",
+        "policy_hash": "policy-aaa",
+    }
+    payload.update(overrides)
+    return payload
+
+
 def test_http_403_without_interruption_is_not_treated_as_new_block():
     baseline = {
-        "cases": [_case("app-http-403", "application_error", "allow", "application_http_error", False)]
+        **_identity(),
+        "cases": [_case("app-http-403", "application_error", "allow", "application_http_error", False)],
     }
     candidate = {
-        "cases": [_case("app-http-403", "application_error", "allow", "application_http_error", False)]
+        **_identity(policy_hash="policy-bbb"),
+        "cases": [_case("app-http-403", "application_error", "allow", "application_http_error", False)],
     }
     gate = gate_decision(compare_results(baseline, candidate))
     assert gate["decision"] == "PASS"
+
+
+def test_missing_identity_or_policy_hash_cannot_pass():
+    case = _case("legit-home", "legitimate", "allow", "allowed", False)
+    unlabeled_identity = compare_results({"cases": [case]}, {"cases": [dict(case)]})
+    gate = gate_decision(unlabeled_identity)
+    assert gate["decision"] == "INCONCLUSIVE"
+    assert any("corpus_hash is missing" in gap for gap in unlabeled_identity["evidence_gaps"])
+    assert any("policy_hash is missing" in gap for gap in unlabeled_identity["evidence_gaps"])
+    missing_policy = compare_results(
+        {**_identity(), "cases": [case]},
+        {**_identity(policy_hash=""), "cases": [dict(case)]},
+    )
+    assert gate_decision(missing_policy)["decision"] == "INCONCLUSIVE"
+    assert "candidate policy_hash is missing from replay evidence" in missing_policy["evidence_gaps"]
 
 
 def test_unsupported_observation_is_invalid_input(tmp_path):
