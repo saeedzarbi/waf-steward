@@ -15,6 +15,8 @@
   separate GitHub Actions lab workflow.
 - Document lab operation, supported formats, experimental limits and fixture
   hygiene.
+- Record a successful GitHub Actions validation run against ModSecurity v3.0.19
+  and OWASP CRS 4.25.3, including sanitized lab fixtures.
 
 ## Unreleased — V2 foundation
 

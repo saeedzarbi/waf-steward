@@ -29,7 +29,7 @@ MAX_MESSAGES = 256
 # Real libModSecurity v3 messages use backticks; accept a conservative quoted form too.
 _TARGET = re.compile(
     r"against variable [`']("
-    r"(?:ARGS(?:_GET|_POST|_NAMES)?|REQUEST_URI|REQUEST_FILENAME|REQUEST_BASENAME|"
+    r"(?:ARGS(?:_GET|_POST|_NAMES)?|REQUEST_URI(?:_RAW)?|REQUEST_FILENAME|REQUEST_BASENAME|"
     r"QUERY_STRING|REQUEST_HEADERS|REQUEST_COOKIES|REQUEST_BODY|XML|TX|REQBODY_ERROR)"
     r")(?::([^`']{1,128}))?[`']",
     re.ASCII,
@@ -294,7 +294,7 @@ def _normalize(item: dict[str, Any]) -> RequestRecord:
         collection = parameter = None
         if len(targets) == 1:
             collection, raw_name = targets[0]
-            if raw_name and _PARAM.fullmatch(raw_name):
+            if collection in _EXCLUSION_COLLECTIONS and raw_name and _PARAM.fullmatch(raw_name):
                 parameter = raw_name
         crs_rule = bool(version and _CRS_RULE.fullmatch(rule))
         violations.append(

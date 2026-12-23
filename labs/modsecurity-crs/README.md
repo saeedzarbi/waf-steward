@@ -21,7 +21,8 @@ Pinned images:
 - Backend base: `python:3.12.16-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc`
 
 The CRS image provides ModSecurity v3 on nginx. CRS 4.25.3 is the current LTS
-line used by this lab.
+line used by this lab. The recorded validation run observed ModSecurity
+v3.0.19, ModSecurity-nginx v1.0.5, nginx 1.30.9 and CRS 4.25.3.
 
 ## Requirements
 

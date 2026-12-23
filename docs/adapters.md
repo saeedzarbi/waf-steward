@@ -85,7 +85,13 @@ representation used by libModSecurity v3, including the backtick form
 
 CRS version and rule ID are observed claims, not a trusted inventory. If the
 rule `ver` field is missing, a single producer component `OWASP_CRS/x.y.z` may
-be used. Conflicting or unrecognized versions are not invented.
+be used. Conflicting or unrecognized versions are not invented. The official
+CRS image used by the lab emitted `OWASP_CRS/4.25.3"` with a trailing quote in
+`producer.components`; the parser strips that quote.
+
+Some libinjection messages, including rules 941100 and 942100, do not include
+an `against variable` clause. Those matches keep the rule ID and CRS version,
+but they do not yield a named parameter or an exclusion review record.
 
 Malformed nonempty files fail with an input error. Native multipart audit logs
 and ModSecurity v2 formats are not supported. Files larger than 8 MiB, JSONL
