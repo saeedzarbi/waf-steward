@@ -37,6 +37,8 @@ ruff format --check src tests examples
 pytest --cov=waf_steward
 bash scripts/quickstart.sh
 python examples/generate_fixtures.py && git diff --exit-code -- examples/
+# optional, requires Docker:
+# bash labs/modsecurity-crs/scripts/up.sh && python labs/modsecurity-crs/scripts/validate.py
 ```
 
 ## Guidelines
@@ -49,6 +51,13 @@ python examples/generate_fixtures.py && git diff --exit-code -- examples/
 - **Mask every output.** New report fields must go through the masking layer.
 - **Formats.** If you add support for a log or policy format, add a synthetic fixture and
   document the field names and assumptions in [`docs/formats.md`](docs/formats.md).
+- **Adapters.** Implement `BaseWAFAdapter`, register the engine, and keep vendor-specific
+  proposal logic inside that adapter. See [`docs/adapters.md`](docs/adapters.md).
+- **Lab fixtures.** New ModSecurity samples must come from
+  [`labs/modsecurity-crs`](labs/modsecurity-crs/README.md), be sanitized, and be reviewed
+  for secrets. Do not change labels to hide a failing case.
+- **No deployable bypasses.** Exclusion support stays review-only until installed-policy
+  verification and staging regression evidence exist.
 - Add tests for new behaviour and keep the existing ones green.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages
   (`feat:`, `fix:`, `docs:`, `test:`, `ci:`, `chore:`, `build:`).

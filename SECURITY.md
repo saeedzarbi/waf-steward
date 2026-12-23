@@ -5,6 +5,8 @@ national IDs and session tokens. The project treats that seriously:
 
 - No network access at runtime and no telemetry. The optional iControl client is GET-only and is
   not used by the CLI in v0.1.
+- The ModSecurity adapter drops request bodies, query values, matched values, cookies and
+  authorization headers. The validation lab binds to localhost and uses synthetic traffic only.
 - All report output is masked; see [`src/waf_steward/masking.py`](src/waf_steward/masking.py) for
   exactly what is covered.
 - Never commit real logs or policies to this repository, including in issues. Use

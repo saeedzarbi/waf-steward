@@ -157,6 +157,8 @@ flowchart LR
     RP --> CLI[cli.py<br/>exit codes]
 
     IC[icontrol.py<br/>GET-only, library only] -.-> PP
+    MJ[ModSecurity JSON audit] --> AD[adapters/modsecurity.py]
+    AD --> TR
 ```
 
 ## Install
@@ -210,7 +212,7 @@ head -n 1 examples/requests.jsonl | waf-steward mask --stats
 ## Experimental multi-WAF support (development branch)
 
 The V2 foundation adds a built-in adapter interface while retaining the existing F5
-CLI. An initial ModSecurity v3 / OWASP CRS JSON audit-log reader is available:
+CLI. A ModSecurity v3 / OWASP CRS JSON audit-log reader is available:
 
 ```bash
 waf-steward triage --adapter modsecurity --logs examples/modsecurity-audit.jsonl
@@ -220,6 +222,20 @@ It reports rule matches for analyst review, not confirmed false positives. A con
 case can be marked for a structured parameter-level exclusion review; no executable
 configuration is emitted or applied. See [adapter guide](docs/adapters.md) for limits,
 the review workflow and supported formats.
+
+### Local ModSecurity / CRS validation lab
+
+Phase 2 adds a reproducible Docker lab for real audit-log validation:
+
+```bash
+bash labs/modsecurity-crs/scripts/up.sh
+python labs/modsecurity-crs/scripts/validate.py
+bash labs/modsecurity-crs/scripts/down.sh
+```
+
+The lab binds to localhost, uses synthetic data, and does not need F5 hardware or
+cloud services. Details: [`labs/modsecurity-crs/README.md`](labs/modsecurity-crs/README.md).
+Docker is optional for unit tests.
 
 ## Commands
 
@@ -298,7 +314,10 @@ public issue.
 - **Change requests with an audit log:** turn validated proposals into change requests with
   approver, evidence bundle, rollback plan and a tamper-evident history.
 - **Live read-only collection:** policy and event retrieval over iControl REST.
-- **More adapters:** BIG-IP Next / NGINX App Protect policy formats, then other WAFs.
+- **More adapters:** BIG-IP Next / NGINX App Protect, Coraza and FortiWeb.
+- Policy Health Score, policy diff and drift detection.
+- Exception debt lifecycle, expiry tracking and evidence-driven false-positive review.
+- SARIF reporting, GitHub Action packaging and an optional local advisor.
 - Policy diff between two exports, and expiry tracking for exceptions with a review date.
 
 ## Contributing

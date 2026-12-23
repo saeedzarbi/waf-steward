@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — Phase 2 ModSecurity / CRS validation
+
+- Add a localhost-only Docker lab with ModSecurity v3, OWASP CRS 4.25.3 LTS, a
+  synthetic backend, health checks and audit-log collection.
+- Validate and update the ModSecurity JSON parser against the libModSecurity v3
+  envelope, including `is_interrupted`, producer metadata and real match-variable
+  strings.
+- Distinguish rule matches, confirmed WAF interruption, detection-only events,
+  application HTTP errors and unlabeled cases. HTTP 403 is not treated as a block.
+- Tighten parameter-level exclusion review so incomplete or ambiguous scopes
+  cannot produce proposals, and keep the workflow review-only.
+- Add parser, privacy, exclusion and optional lab integration tests, plus a
+  separate GitHub Actions lab workflow.
+- Document lab operation, supported formats, experimental limits and fixture
+  hygiene.
+
 ## Unreleased — V2 foundation
 
 - Add an offline adapter interface, shared policy/rule/exclusion scope types, and an F5
