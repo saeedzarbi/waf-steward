@@ -23,6 +23,20 @@ def test_regression_candidate_adds_broad_exclusion(examples):
     assert diff["confirmed_security_regression"] is False
 
 
+def test_duplicate_rule_ids_are_not_silently_collapsed(tmp_path):
+    before = tmp_path / "before.conf"
+    after = tmp_path / "after.conf"
+    before.write_text('SecRule ARGS "@rx a" "id:1,phase:2,pass"\n', encoding="utf-8")
+    after.write_text(
+        'SecRule ARGS "@rx a" "id:1,phase:2,pass"\nSecRule ARGS "@rx b" "id:1,phase:2,deny"\n',
+        encoding="utf-8",
+    )
+    diff = compare_policies(load_canonical("modsecurity", before), load_canonical("modsecurity", after))
+    assert diff["duplicate_rule_ids"] == ["1"]
+    assert diff["comparable"] is False
+    assert diff["identical"] is False
+
+
 def test_cross_adapter_compare_is_rejected(examples, policy):
     f5 = load_canonical("f5", examples / "policy.json")
     crs = load_canonical("modsecurity", examples / "modsecurity" / "baseline")

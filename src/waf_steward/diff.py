@@ -7,11 +7,15 @@ from typing import Any
 from waf_steward.canonical import CanonicalExclusion, CanonicalPolicy, CanonicalRule
 
 
-def _rule_map(policy: CanonicalPolicy) -> dict[str, CanonicalRule]:
+def _rule_map(policy: CanonicalPolicy) -> tuple[dict[str, CanonicalRule], list[str]]:
     out: dict[str, CanonicalRule] = {}
+    duplicates: list[str] = []
     for rule in policy.rules:
+        if rule.id in out:
+            duplicates.append(rule.id)
+            continue
         out[rule.id] = rule
-    return out
+    return out, sorted(set(duplicates))
 
 
 def _excl_key(item: CanonicalExclusion) -> str:
@@ -44,14 +48,20 @@ def compare_policies(before: CanonicalPolicy, after: CanonicalPolicy) -> dict[st
     comparable = before.completeness == "complete" and after.completeness == "complete"
     notes = [
         "A configuration change is not a confirmed vulnerability.",
-        "Formatting and source order are ignored; semantic fields are compared.",
+        "Formatting is ignored. Directive order is preserved only as provenance; ModSecurity evaluation order can be security-relevant.",
     ]
     if not comparable:
         notes.append(
             "At least one snapshot is incomplete because unsupported or missing directives were present. Semantic equivalence is not claimed."
         )
-    before_rules = _rule_map(before)
-    after_rules = _rule_map(after)
+    before_rules, before_dupes = _rule_map(before)
+    after_rules, after_dupes = _rule_map(after)
+    duplicate_rule_ids = sorted(set(before_dupes) | set(after_dupes))
+    if duplicate_rule_ids:
+        comparable = False
+        notes.append(
+            "Duplicate rule identifiers were present. Later duplicates were not treated as a silent replacement."
+        )
     added = sorted(set(after_rules) - set(before_rules))
     removed = sorted(set(before_rules) - set(after_rules))
     enabled: list[str] = []
@@ -110,11 +120,18 @@ def compare_policies(before: CanonicalPolicy, after: CanonicalPolicy) -> dict[st
         or before.ruleset_version != after.ruleset_version
         or settings_changed
     )
-    identical = before.snapshot_hash() == after.snapshot_hash()
+    identical = before.snapshot_hash() == after.snapshot_hash() and not duplicate_rule_ids
+    order_sensitive = bool(before.exclusions or after.exclusions or before_dupes or after_dupes)
+    if order_sensitive:
+        notes.append(
+            "Exclusion or duplicate-rule order can change ModSecurity behaviour. This diff does not prove order-equivalent evaluation."
+        )
     return {
         "adapter": before.adapter,
         "comparable": comparable,
         "identical": identical,
+        "duplicate_rule_ids": duplicate_rule_ids,
+        "order_sensitive": order_sensitive,
         "before_hash": before.snapshot_hash(),
         "after_hash": after.snapshot_hash(),
         "mode": {"before": before.mode, "after": after.mode, "changed": before.mode != after.mode},
