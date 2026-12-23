@@ -93,6 +93,16 @@ def test_oversized_jsonl_line(tmp_path):
         get_adapter("modsecurity").load_events([path], "jsonl")
 
 
+def test_duplicate_json_keys_are_rejected(tmp_path):
+    path = tmp_path / "dup.json"
+    path.write_text(
+        '{"transaction":{"is_interrupted":true,"is_interrupted":false,"request":{"method":"GET","uri":"/"},"messages":[]}}',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        get_adapter("modsecurity").load_events([path], "json")
+
+
 def test_json_array_transaction_limit(tmp_path, monkeypatch):
     monkeypatch.setattr("waf_steward.adapters.modsecurity.MAX_TRANSACTIONS", 1)
     path = tmp_path / "many.json"

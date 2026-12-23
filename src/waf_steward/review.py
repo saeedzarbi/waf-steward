@@ -62,6 +62,18 @@ def build_review(
         "rollback_ref": rollback_ref,
         "baseline_hash": before.snapshot_hash(),
         "candidate_hash": after.snapshot_hash(),
+        "replay_identity": None
+        if comparison is None
+        else {
+            "corpus_hash": comparison.get("corpus_hash"),
+            "corpus_version": comparison.get("corpus_version"),
+            "engine_version": comparison.get("engine_version"),
+            "crs_version": comparison.get("crs_version"),
+            "image": comparison.get("image"),
+            "baseline_policy_hash": comparison.get("baseline_policy_hash"),
+            "candidate_policy_hash": comparison.get("candidate_policy_hash"),
+            "evidence_gaps": comparison.get("evidence_gaps") or [],
+        },
         "import": {
             "before_completeness": before.completeness,
             "after_completeness": after.completeness,

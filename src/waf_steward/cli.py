@@ -153,7 +153,14 @@ def build_parser() -> argparse.ArgumentParser:
     rc.add_argument(
         "--fail-on-regression",
         action="store_true",
-        help="exit 1 when the gate decision is FAIL",
+        default=True,
+        help="exit 1 when the gate decision is FAIL (default)",
+    )
+    rc.add_argument(
+        "--no-fail-on-regression",
+        action="store_false",
+        dest="fail_on_regression",
+        help="keep exit 0 on FAIL and report the decision in the output only",
     )
 
     rv = sub.add_parser("review", help="consolidated policy-change review")
@@ -170,7 +177,8 @@ def build_parser() -> argparse.ArgumentParser:
     rv.add_argument("--rollback-ref", help="rollback reference supplied by the operator")
     rv.add_argument("--format", choices=("markdown", "json"), default="markdown")
     rv.add_argument("-o", "--output", help="write the report to this file (default: stdout)")
-    rv.add_argument("--fail-on-regression", action="store_true")
+    rv.add_argument("--fail-on-regression", action="store_true", default=True)
+    rv.add_argument("--no-fail-on-regression", action="store_false", dest="fail_on_regression")
     return parser
 
 

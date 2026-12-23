@@ -72,6 +72,7 @@ def test_replay_gate_cli(capsys, tmp_path):
                         "intent": "crs_security_regression",
                         "expected_waf": "block",
                         "observation": "confirmed_waf_block",
+                        "interrupted": True,
                     }
                 ]
             }
@@ -87,6 +88,7 @@ def test_replay_gate_cli(capsys, tmp_path):
                         "intent": "crs_security_regression",
                         "expected_waf": "block",
                         "observation": "allowed",
+                        "interrupted": False,
                     }
                 ]
             }
@@ -107,6 +109,82 @@ def test_replay_gate_cli(capsys, tmp_path):
     )
     assert code == 1, err
     assert json.loads(out)["gate"]["decision"] == "FAIL"
+
+
+def test_policy_markdown_inventory_and_review_cli(capsys, examples, tmp_path):
+    code, out, err = run(
+        capsys,
+        "policy",
+        "inspect",
+        "--adapter",
+        "modsecurity",
+        "--policy",
+        str(examples / "modsecurity" / "baseline"),
+        "--format",
+        "markdown",
+    )
+    assert code == 0, err
+    assert "Snapshot hash" in out
+    code, out, err = run(
+        capsys,
+        "exceptions",
+        "inventory",
+        "--adapter",
+        "modsecurity",
+        "--policy",
+        str(examples / "modsecurity" / "candidate-regression"),
+    )
+    assert code == 0, err
+    assert "exception inventory" in out
+    code, out, err = run(
+        capsys,
+        "review",
+        "--adapter",
+        "modsecurity",
+        "--before",
+        str(examples / "modsecurity" / "baseline"),
+        "--after",
+        str(examples / "modsecurity" / "candidate-regression"),
+        "--as-of",
+        "2026-12-23",
+        "--format",
+        "json",
+    )
+    assert code == 3, err
+    assert json.loads(out)["gate"]["decision"] == "INCONCLUSIVE"
+
+
+def test_replay_markdown_and_missing_candidate_case(capsys, tmp_path):
+    baseline = tmp_path / "baseline.json"
+    candidate = tmp_path / "candidate.json"
+    baseline.write_text(
+        json.dumps(
+            {
+                "cases": [
+                    {
+                        "id": "legit-home",
+                        "intent": "legitimate",
+                        "expected_waf": "allow",
+                        "observation": "allowed",
+                        "interrupted": False,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    candidate.write_text(json.dumps({"cases": []}), encoding="utf-8")
+    code, out, err = run(
+        capsys,
+        "replay",
+        "compare",
+        "--baseline",
+        str(baseline),
+        "--candidate",
+        str(candidate),
+    )
+    assert code == 3, err
+    assert "INCONCLUSIVE" in out
 
 
 def test_existing_f5_triage_still_works(capsys, examples):

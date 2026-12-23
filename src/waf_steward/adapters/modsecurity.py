@@ -7,7 +7,6 @@ retained by this adapter.
 
 from __future__ import annotations
 
-import json
 import re
 from collections import defaultdict
 from collections.abc import Iterable
@@ -17,6 +16,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from waf_steward.adapters.base import BaseWAFAdapter, ExclusionScope, PolicySnapshot, RuleRef
+from waf_steward.jsonutil import loads
 from waf_steward.models import Evidence, Finding, Proposal, RequestRecord, Severity, Violation
 from waf_steward.triage import TriageOptions
 from waf_steward.util import short_hash
@@ -91,8 +91,10 @@ def _read(path: Path, fmt: str) -> Iterable[dict[str, Any]]:
         _fail("empty ModSecurity audit log")
     if fmt in ("auto", "json"):
         try:
-            data = json.loads(text)
-        except ValueError:
+            data = loads(text)
+        except ValueError as exc:
+            if "duplicate JSON key" in str(exc):
+                raise
             if fmt == "json":
                 _fail("invalid ModSecurity JSON audit log")
         else:
@@ -116,8 +118,10 @@ def _read(path: Path, fmt: str) -> Iterable[dict[str, Any]]:
         if count > MAX_TRANSACTIONS:
             _fail("ModSecurity audit log contains too many transactions")
         try:
-            parsed = json.loads(line)
-        except ValueError:
+            parsed = loads(line)
+        except ValueError as exc:
+            if "duplicate JSON key" in str(exc):
+                raise
             _fail(f"invalid ModSecurity JSONL audit record at line {line_no}")
         yield _object(parsed, "JSON audit object")
     if count == 0:
