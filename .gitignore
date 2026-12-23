@@ -1,10 +1,12 @@
 .venv/
+.wheelcheck/
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
 .coverage
+coverage.json
 coverage.xml
 htmlcov/
 dist/
@@ -12,3 +14,6 @@ build/
 reports/
 *.report.json
 *.report.md
+labs/modsecurity-crs/runtime/
+!labs/modsecurity-crs/reports/
+!labs/modsecurity-crs/reports/**

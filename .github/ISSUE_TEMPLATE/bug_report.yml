@@ -29,7 +29,7 @@ body:
     id: version
     attributes:
       label: waf-steward version
-      placeholder: "0.1.0 (output of `waf-steward --version`)"
+      placeholder: "0.2.0 (output of `waf-steward --version`)"
     validations:
       required: true
   - type: input

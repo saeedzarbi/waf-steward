@@ -1,0 +1,30 @@
+WAF STEWARD — POLICY CHANGE REVIEW
+
+Adapter: modsecurity
+Change identifier: demo-1
+Baseline snapshot: 12dce684c0efdd50696cb0de3d8aab73215e2a1861ab9a0ec1423bdee0c3dc90
+Candidate snapshot: b147e2be8ccda54331982091041f7cf050bc42a60e4f888acfbc70725bd59b64
+
+Policy comparison:
+  Added rules: 0
+  Removed rules: 0
+  Changed exclusions: 4
+  Import completeness: complete -> complete
+
+Exception lifecycle:
+  Expired exceptions: 0
+  Missing ownership: 4
+  Broad exclusions: 4
+
+Regression verification:
+  Newly blocked legitimate cases: n/a
+  Newly allowed security cases: n/a
+  Inconclusive cases: n/a
+
+Gate decision: INCONCLUSIVE
+
+  regression evidence was not supplied
+
+Reviewer metadata is not authenticated approval.
+Snapshot hashes identify local inputs; they are not a tamper-proof audit chain.
+The tool does not deploy or modify an operational WAF.

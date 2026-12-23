@@ -60,6 +60,7 @@ def to_markdown(report: dict[str, Any]) -> str:
         "audit": "Exception debt audit",
         "profile": "Inferred application profile",
         "analyze": "WAF policy analysis",
+        "exceptions": "Exception lifecycle review",
     }.get(report["command"], report["command"])
     lines.append(f"# waf-steward: {title}")
     lines.append("")

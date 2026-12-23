@@ -1,0 +1,452 @@
+{
+  "generated_at": "2026-12-23T20:01:24+00:00",
+  "environment": {
+    "image": "owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44",
+    "image_inspect": "sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44 owasp/modsecurity-crs@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44",
+    "engine_probe": "sh: modsecurity: not found\nnginx version: nginx/1.30.9",
+    "crs_lts": "4.25.3"
+  },
+  "commands": [
+    "docker compose -f labs/modsecurity-crs/compose.yaml up -d --build",
+    "python labs/modsecurity-crs/scripts/validate.py"
+  ],
+  "metrics": {
+    "transactions_sent": 16,
+    "ingestion_success": true,
+    "waf_expectation_matches": 12,
+    "waf_expectation_total": 12,
+    "parser_failures": 0,
+    "privacy": "pass",
+    "classification_metrics": "omitted: no independently labeled false-positive set",
+    "parser": {
+      "blocking": {
+        "transactions": 15,
+        "findings": 18,
+        "rule_ids": [
+          "200002",
+          "930100",
+          "930110",
+          "930120",
+          "932160",
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "942100",
+          "949110"
+        ],
+        "parameters": [
+          "comment",
+          "q"
+        ],
+        "collections": [
+          "ARGS",
+          "REQBODY_ERROR",
+          "REQUEST_URI_RAW",
+          "TX"
+        ],
+        "crs_versions": [
+          "4.25.3"
+        ],
+        "interrupted": 5,
+        "http_403": 5,
+        "blocked_status": 5,
+        "parser_ok": true,
+        "sanitized_leaks": [],
+        "raw_contains_request_body_field": false,
+        "unique_ids": 15,
+        "needs_review": true
+      },
+      "detection": {
+        "transactions": 1,
+        "findings": 5,
+        "rule_ids": [
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "949110"
+        ],
+        "parameters": [
+          "q"
+        ],
+        "collections": [
+          "ARGS",
+          "TX"
+        ],
+        "crs_versions": [
+          "4.25.3"
+        ],
+        "interrupted": 0,
+        "http_403": 0,
+        "blocked_status": 0,
+        "parser_ok": true,
+        "sanitized_leaks": [],
+        "raw_contains_request_body_field": false,
+        "unique_ids": 1,
+        "needs_review": true
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "legit-health",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "backend_error": false,
+      "response_bytes": 101,
+      "source_hint": "application",
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "allowed",
+      "expectation_met": true
+    },
+    {
+      "id": "legit-home",
+      "http_status": 200,
+      "elapsed_ms": 5,
+      "backend_error": false,
+      "response_bytes": 35,
+      "source_hint": "application",
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "allowed",
+      "expectation_met": true
+    },
+    {
+      "id": "legit-search",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "backend_error": false,
+      "response_bytes": 105,
+      "source_hint": "application",
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "allowed",
+      "expectation_met": true
+    },
+    {
+      "id": "legit-json",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "backend_error": false,
+      "response_bytes": 125,
+      "source_hint": "application",
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "allowed",
+      "expectation_met": true
+    },
+    {
+      "id": "legit-unicode",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "backend_error": false,
+      "response_bytes": 138,
+      "source_hint": "application",
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "allowed",
+      "expectation_met": true
+    },
+    {
+      "id": "legit-richtext",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "backend_error": false,
+      "response_bytes": 138,
+      "source_hint": "application",
+      "intent": "legitimate_rich_text",
+      "expected_waf": "observe",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "allowed",
+      "expectation_met": null
+    },
+    {
+      "id": "legit-multiparam",
+      "http_status": 200,
+      "elapsed_ms": 6,
+      "backend_error": false,
+      "response_bytes": 119,
+      "source_hint": "application",
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "allowed",
+      "expectation_met": true
+    },
+    {
+      "id": "app-http-403",
+      "http_status": 403,
+      "elapsed_ms": 5,
+      "backend_error": true,
+      "response_bytes": 52,
+      "source_hint": "http_error",
+      "intent": "application_error",
+      "expected_waf": "allow",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 403,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "application_http_error",
+      "expectation_met": true
+    },
+    {
+      "id": "malformed-json",
+      "http_status": 400,
+      "elapsed_ms": 1,
+      "backend_error": false,
+      "response_bytes": 150,
+      "source_hint": "http_error",
+      "intent": "malformed_input",
+      "expected_waf": "observe",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 400,
+        "rule_ids": [
+          "200002"
+        ],
+        "engine": "Enabled",
+        "match_count": 1
+      },
+      "observation": "confirmed_waf_block",
+      "expectation_met": null
+    },
+    {
+      "id": "crs-xss-query",
+      "http_status": 403,
+      "elapsed_ms": 5,
+      "backend_error": false,
+      "response_bytes": 146,
+      "source_hint": "http_error",
+      "intent": "crs_security_regression",
+      "expected_waf": "block",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 403,
+        "rule_ids": [
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "949110"
+        ],
+        "engine": "Enabled",
+        "match_count": 5
+      },
+      "observation": "confirmed_waf_block",
+      "expectation_met": true
+    },
+    {
+      "id": "crs-sqli-query",
+      "http_status": 403,
+      "elapsed_ms": 5,
+      "backend_error": false,
+      "response_bytes": 146,
+      "source_hint": "http_error",
+      "intent": "crs_security_regression",
+      "expected_waf": "block",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 403,
+        "rule_ids": [
+          "942100",
+          "949110"
+        ],
+        "engine": "Enabled",
+        "match_count": 2
+      },
+      "observation": "confirmed_waf_block",
+      "expectation_met": true
+    },
+    {
+      "id": "crs-lfi-query",
+      "http_status": 403,
+      "elapsed_ms": 5,
+      "backend_error": false,
+      "response_bytes": 146,
+      "source_hint": "http_error",
+      "intent": "crs_security_regression",
+      "expected_waf": "observe",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 403,
+        "rule_ids": [
+          "930100",
+          "930110",
+          "930110",
+          "930120",
+          "932160",
+          "949110"
+        ],
+        "engine": "Enabled",
+        "match_count": 6
+      },
+      "observation": "confirmed_waf_block",
+      "expectation_met": null
+    },
+    {
+      "id": "crs-multi-match",
+      "http_status": 403,
+      "elapsed_ms": 6,
+      "backend_error": false,
+      "response_bytes": 146,
+      "source_hint": "http_error",
+      "intent": "crs_security_regression",
+      "expected_waf": "block",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": true,
+        "http_code": 403,
+        "rule_ids": [
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "942100",
+          "949110"
+        ],
+        "engine": "Enabled",
+        "match_count": 6
+      },
+      "observation": "confirmed_waf_block",
+      "expectation_met": true
+    },
+    {
+      "id": "detect-xss-query",
+      "http_status": 200,
+      "elapsed_ms": 8,
+      "backend_error": false,
+      "response_bytes": 105,
+      "source_hint": "application",
+      "intent": "crs_security_regression",
+      "expected_waf": "detect",
+      "engine": "detection",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [
+          "941100",
+          "941110",
+          "941160",
+          "941390",
+          "949110"
+        ],
+        "engine": "DetectionOnly",
+        "match_count": 5
+      },
+      "observation": "detection_only_pass",
+      "expectation_met": true
+    },
+    {
+      "id": "duplicate-legit-search",
+      "http_status": 200,
+      "elapsed_ms": 5,
+      "backend_error": false,
+      "response_bytes": 105,
+      "source_hint": "application",
+      "intent": "legitimate",
+      "expected_waf": "allow",
+      "engine": "blocking",
+      "audit": {
+        "is_interrupted": false,
+        "http_code": 200,
+        "rule_ids": [],
+        "engine": "Enabled",
+        "match_count": 0
+      },
+      "observation": "allowed",
+      "expectation_met": true
+    }
+  ],
+  "failures": [],
+  "rule_identification": {
+    "blocking_rule_ids": [
+      "200002",
+      "930100",
+      "930110",
+      "930120",
+      "932160",
+      "941100",
+      "941110",
+      "941160",
+      "941390",
+      "942100",
+      "949110"
+    ],
+    "detection_rule_ids": [
+      "941100",
+      "941110",
+      "941160",
+      "941390",
+      "949110"
+    ]
+  },
+  "limitations": [
+    "HTTP 403 is not classified as a WAF block unless is_interrupted is true.",
+    "No false-positive precision or recall is reported without analyst labels.",
+    "go-ftw coverage is optional and recorded separately when executed."
+  ]
+}

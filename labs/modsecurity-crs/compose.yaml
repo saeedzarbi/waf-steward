@@ -1,0 +1,88 @@
+name: waf-steward-modsec-lab
+
+# Isolated local validation lab. Published ports bind to localhost only.
+# Images are pinned by tag and digest. No privileged containers.
+
+x-waf-env: &waf-env
+  BACKEND: http://backend:8080
+  PORT: "8080"
+  SERVER_NAME: lab.waf-steward.test
+  BLOCKING_PARANOIA: "1"
+  DETECTION_PARANOIA: "1"
+  ANOMALY_INBOUND: "5"
+  ALLOWED_METHODS: GET HEAD POST PUT PATCH DELETE OPTIONS
+  MODSEC_AUDIT_ENGINE: "On"
+  MODSEC_AUDIT_LOG_FORMAT: JSON
+  MODSEC_AUDIT_LOG_TYPE: Serial
+  MODSEC_AUDIT_LOG: /tmp/waf-steward-audit.log
+  MODSEC_AUDIT_LOG_PARTS: ABIJFHZ
+  MODSEC_REQ_BODY_ACCESS: "On"
+  NGINX_WORKER_PROCESSES: "1"
+  ACCESSLOG: /dev/stdout
+  ERRORLOG: /dev/stderr
+
+services:
+  backend:
+    build:
+      context: ./backend
+    image: waf-steward-lab-backend:phase2
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - lab
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  waf-blocking:
+    image: owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44
+    restart: "no"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      <<: *waf-env
+      MODSEC_RULE_ENGINE: "On"
+    ports:
+      - "127.0.0.1:18080:8080"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - lab
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  waf-detection:
+    image: owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44
+    restart: "no"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      <<: *waf-env
+      MODSEC_RULE_ENGINE: DetectionOnly
+    ports:
+      - "127.0.0.1:18081:8080"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - lab
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+networks:
+  lab:
+    driver: bridge
+    internal: false

@@ -2,8 +2,13 @@
 
 # waf-steward
 
-**Deterministic-first, read-only analysis for F5 BIG-IP ASM / Advanced WAF policies.**
-Find false positives, measure exception debt and infer what your applications really look like.
+**WAF Steward — Open-source WAF Policy Intelligence, Safety & Governance.**
+
+**Treat WAF Policy Like Code.**
+
+WAF Steward helps security teams understand, review, and validate WAF policy
+changes before they become operational risks. It is an offline analysis tool,
+not a WAF engine.
 
 [![CI](https://github.com/saeedzarbi/waf-steward/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saeedzarbi/waf-steward/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://github.com/saeedzarbi/waf-steward/blob/main/pyproject.toml)
@@ -15,7 +20,16 @@ Find false positives, measure exception debt and infer what your applications re
 
 ---
 
-waf-steward reads an exported ASM policy and request logs, then tells you:
+WAF Steward is for application security engineers and DevSecOps teams who need
+evidence before a WAF policy change. F5 ASM / Advanced WAF analysis is the
+original workflow. ModSecurity v3 and OWASP CRS support was added after
+community request and is experimentally validated in a local laboratory.
+
+The tool can inspect a policy snapshot, compare two snapshots, review exception
+metadata, and apply a regression gate to labeled laboratory results. It never
+changes a WAF.
+
+The original F5 workflow reads an exported ASM policy and request logs, then tells you:
 
 - which blocked requests are probably **false positives**, with evidence and the **narrowest**
   exception that would fix each one;
@@ -26,8 +40,9 @@ waf-steward reads an exported ASM policy and request logs, then tells you:
 
 It never changes the device. It proposes; people review, test on staging and apply.
 
-> **Status:** alpha (v0.1.0). Offline analysis of exported files. Rules and report formats may
-> still change between minor versions.
+> **Status:** alpha (v0.2.0). Offline analysis of exported files. Rules and
+> report formats may still change between minor versions. This is not a
+> production-readiness claim.
 
 ## Why
 
@@ -45,6 +60,21 @@ payment processor, a government service) tends to fail in three predictable ways
 
 waf-steward makes the first two visible and cheap to act on, and produces the evidence the third
 needs.
+
+## Capability matrix
+
+| Capability | F5 | ModSecurity / CRS | Status |
+|---|---|---|---|
+| Offline log analysis | Yes | JSON audit ingestion | Implemented |
+| Policy inspection | Declarative JSON export | Documented SecLang subset | Implemented; CRS import is partial by design |
+| Policy diff | Canonical F5 snapshot | Canonical ModSecurity snapshot | Implemented |
+| Exception lifecycle | Inventory and review | Inventory and review | Implemented |
+| Laboratory replay | No live F5 device claim | Local Docker lab | Experimentally validated in CI |
+| Regression gate | Uses supplied result files | Uses supplied result files | Implemented |
+| Live read-only collection | Library only, not CLI | Not supported | Planned |
+| Change approval / deploy | Out of scope | Out of scope | Planned |
+
+F5 and ModSecurity do not have equivalent feature coverage.
 
 ## Features
 
@@ -132,39 +162,16 @@ The SQL injection, XSS and path traversal attempts in the same logs are classifi
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    P[Policy JSON export] --> PP[policy.py]
-    L[Request logs<br/>JSONL / JSON / CSV / key=value] --> LP[logs.py]
-    O[OpenAPI spec] --> OP[openapi.py]
-
-    PP --> AU[audit.py<br/>exception debt]
-    PP --> TR
-    LP --> TR[triage.py<br/>false positive candidates]
-    LP --> PF[profile.py<br/>inferred app profile]
-    PP --> PF
-    OP --> PF
-
-    TR --> BP[benign.py<br/>deterministic classifiers]
-    TR --> PR[proposals.py<br/>build + validate]
-    TR -. needs_review .-> AI[ai.py<br/>optional advisor]
-    AI -. structured opinion .-> PR
-
-    AU --> RP[report.py<br/>Markdown / JSON]
-    PR --> RP
-    PF --> RP
-    MS[masking.py] --> RP
-    RP --> CLI[cli.py<br/>exit codes]
-
-    IC[icontrol.py<br/>GET-only, library only] -.-> PP
-```
+See [docs/architecture.md](docs/architecture.md) for the implemented V2 path:
+adapters, canonical snapshots, diff, exception lifecycle, laboratory replay and
+the regression gate. The original F5 modules remain in place.
 
 ## Install
 
-From PyPI (once v0.1.0 is published):
+From PyPI:
 
 ```bash
-pip install waf-steward     # alpha release; add "waf-steward[yaml]" to read OpenAPI specs in YAML
+pip install waf-steward==0.2.0     # alpha release; add "waf-steward[yaml]" to read OpenAPI specs in YAML
 waf-steward --version
 ```
 
@@ -180,7 +187,17 @@ waf-steward --version
 
 Python 3.10+. No runtime dependencies.
 
-## Quickstart (synthetic fixtures)
+## Quickstart
+
+A new user can inspect a synthetic ModSecurity snapshot without Docker:
+
+```bash
+pip install -e .
+waf-steward policy inspect --adapter modsecurity --policy examples/modsecurity/baseline --format json
+waf-steward policy diff --adapter modsecurity --before examples/modsecurity/baseline --after examples/modsecurity/candidate-regression
+```
+
+The original F5 fixtures remain in [`examples/`](examples/).
 
 The `examples/` folder holds a synthetic policy, 441 synthetic requests in three log formats and a
 partial OpenAPI spec for a fictional bank portal. Nothing in it is real data.
@@ -207,6 +224,52 @@ head -n 1 examples/requests.jsonl | waf-steward mask --stats
 
 `scripts/quickstart.sh` runs the same commands and is executed in CI.
 
+## Policy comparison and regression review
+
+Treat WAF policy like code: import a snapshot, compare it with a candidate, review
+exception metadata, and require staging evidence before considering a change.
+
+```bash
+waf-steward policy inspect --adapter modsecurity --policy examples/modsecurity/baseline --format json
+waf-steward policy diff --adapter modsecurity --before examples/modsecurity/baseline --after examples/modsecurity/candidate-regression
+waf-steward exceptions review --adapter f5 --policy examples/policy.json --as-of 2026-12-23
+```
+
+A policy change alone is not a confirmed vulnerability. The regression gate fails
+when a labeled legitimate request becomes newly blocked or a labeled security case
+becomes newly allowed. Missing evidence is inconclusive. See
+[`examples/policy-evolution/README.md`](examples/policy-evolution/README.md).
+Live laboratory replay and the pinned go-ftw subset require Docker and are
+validated in GitHub Actions.
+
+## Experimental multi-WAF support
+
+The V2 foundation adds a built-in adapter interface while retaining the existing F5
+CLI. A ModSecurity v3 / OWASP CRS JSON audit-log reader is available:
+
+```bash
+waf-steward triage --adapter modsecurity --logs examples/modsecurity-audit.jsonl
+```
+
+It reports rule matches for analyst review, not confirmed false positives. A confirmed
+case can be marked for a structured parameter-level exclusion review; no executable
+configuration is emitted or applied. See [adapter guide](docs/adapters.md) for limits,
+the review workflow and supported formats.
+
+### Local ModSecurity / CRS validation lab
+
+Phase 2 adds a reproducible Docker lab for real audit-log validation:
+
+```bash
+bash labs/modsecurity-crs/scripts/up.sh
+python labs/modsecurity-crs/scripts/validate.py
+bash labs/modsecurity-crs/scripts/down.sh
+```
+
+The lab binds to localhost, uses synthetic data, and does not need F5 hardware or
+cloud services. Details: [`labs/modsecurity-crs/README.md`](labs/modsecurity-crs/README.md).
+Docker is optional for unit tests.
+
 ## Commands
 
 | Command | Input | What it does |
@@ -216,11 +279,21 @@ head -n 1 examples/requests.jsonl | waf-steward mask --stats
 | `profile` | `--logs` [`--policy`] [`--openapi`] | Inferred endpoints/parameters/types; PRF and OAS diff rules |
 | `analyze` | `--policy --logs` [`--openapi`] | All of the above in one report |
 | `mask` | file or stdin | Masks sensitive data |
+| `policy inspect` | `--adapter --policy` | Import a canonical policy snapshot |
+| `policy diff` | `--adapter --before --after` | Deterministic policy comparison |
+| `exceptions inventory` | `--adapter --policy` | List native exceptions |
+| `exceptions review` | `--adapter --policy --as-of` | Lifecycle findings from sidecar metadata |
+| `replay compare` | `--baseline --candidate` | Compare laboratory outcomes and apply the regression gate |
+| `review` | `--adapter --before --after` | Consolidated policy-change review |
 
 Common options: `--format markdown|json`, `-o FILE`, `--fail-on none|info|low|medium|high`,
 `--log-format auto|jsonl|json|csv|kv`. Triage: `--include-alerted`, `--min-count`, `--top`.
 
-Exit codes: `0` OK, `1` a finding at or above `--fail-on`, `2` usage or input error.
+Exit codes: `0` OK, `1` a finding at or above `--fail-on` or a regression-gate
+`FAIL`, `2` usage or input error, `3` regression-gate `INCONCLUSIVE` on the
+policy-evolution commands. Existing F5 commands keep their previous exit codes.
+Replay `FAIL` returns 1 by default; `--no-fail-on-regression` reports the
+decision without failing the process.
 
 ### Rules
 
@@ -275,17 +348,22 @@ so and downgrades those findings.
 Found a security issue? Please use [private vulnerability reporting](SECURITY.md) instead of a
 public issue.
 
-## Roadmap
+## Current limits and roadmap
 
-- **Staging replay regression tests:** replay benign samples and attack payloads against a staging
-  virtual server before and after a proposed change; fail CI on new false positives or new misses.
+Implemented in v0.2.0: canonical snapshots, a ModSecurity SecLang subset
+importer, policy diff, exception lifecycle review, laboratory
+baseline/candidate comparison, and a regression gate.
+
+Still planned, and not claimed as complete:
+
 - **Optional LLM triage layer:** a local-model advisor (no cloud) for `needs_review` cases,
   behind the existing interface and validator.
 - **Change requests with an audit log:** turn validated proposals into change requests with
   approver, evidence bundle, rollback plan and a tamper-evident history.
 - **Live read-only collection:** policy and event retrieval over iControl REST.
-- **More adapters:** BIG-IP Next / NGINX App Protect policy formats, then other WAFs.
-- Policy diff between two exports, and expiry tracking for exceptions with a review date.
+- **More adapters:** BIG-IP Next / NGINX App Protect, Coraza and FortiWeb.
+- Policy Health Score and SARIF reporting.
+- Full CRS regression coverage and production change approval.
 
 ## Contributing
 

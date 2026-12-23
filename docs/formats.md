@@ -123,6 +123,72 @@ Parameters are read from `query_string` and, when `request` contains the raw HTT
 an `application/x-www-form-urlencoded` or JSON body (top-level keys). Multipart bodies are not
 parsed in v0.1.
 
+## ModSecurity v3 JSON audit logs
+
+The experimental ModSecurity adapter accepts:
+
+- a single JSON object with a `transaction` envelope
+- a JSON array of those objects
+- JSON Lines, one transaction per line
+
+This is the serial JSON audit format produced by libModSecurity v3 when
+`SecAuditLogFormat` is `JSON`. Native audit logs and ModSecurity 2.x formats
+are not supported.
+
+Fields used:
+
+| Field | Use |
+|---|---|
+| `transaction.request.method` / `uri` | Method and path; query values are discarded |
+| `transaction.request.headers` / `hostname` | Host, only when unambiguous |
+| `transaction.messages[].details.ruleId` | Observed rule ID |
+| `transaction.messages[].details.ver` | Observed CRS version |
+| `transaction.messages[].details.match` | Conservative extraction of collection and parameter name |
+| `transaction.producer.components` | Fallback CRS version when `ver` is absent |
+| `transaction.producer.secrules_engine` | Observed engine mode |
+| `transaction.is_interrupted` | Confirmed engine interruption |
+| `transaction.response.http_code` | Recorded observation; not a block verdict |
+
+Assumptions and limits:
+
+- HTTP 403 is not treated as a WAF block.
+- A missing `messages` array is an input error, not an empty event.
+- Duplicate transactions are retained and counted; they are not silently dropped.
+- Unsupported match targets remain visible as rule matches with incomplete scope.
+- Input is untrusted. Binary data, invalid UTF-8 and oversized files are rejected.
+
+See [`docs/adapters.md`](adapters.md) and the lab README for validation details.
+
+## ModSecurity / CRS configuration (SecLang subset)
+
+`waf-steward policy inspect --adapter modsecurity` reads a `.conf` or `.config`
+file, or a directory of those files. Supported directives:
+
+- `SecRuleEngine`
+- `SecRule`
+- `SecAction` and `SecDefaultAction` (recorded; `ctl` actions mark the import incomplete)
+- `SecRuleRemoveById`
+- `SecRuleRemoveByTag`
+- `SecRuleUpdateTargetById`
+- `SecRuleUpdateTargetByTag`
+- `Include` (relative or in-root paths, single-level globs of `.conf`/`.config`)
+- selected engine settings such as audit-log format
+
+Unsupported directives are recorded and mark the snapshot incomplete. Duplicate
+rule identifiers also mark the snapshot incomplete. Includes cannot leave the
+policy root, follow an escaping path, loop, exceed depth or file limits, or use
+recursive `**` globs. Directory import reads matching files in sorted order;
+that listing is not a ModSecurity Include graph.
+
+Completeness means every observed directive was in this subset. It is not proof
+of the installed effective policy. The importer does not execute configuration.
+
+## Exception metadata sidecar
+
+Governance fields that are not present in the native policy use JSON schema
+`waf-steward-exception-metadata/v1`. Native configuration remains authoritative
+for what the WAF would apply.
+
 ## OpenAPI
 
 OpenAPI 3.x and Swagger 2.0, JSON (YAML with PyYAML). Paths, methods, path/query/header
