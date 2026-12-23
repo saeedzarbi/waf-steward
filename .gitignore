@@ -1,4 +1,5 @@
 .venv/
+.wheelcheck/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -12,3 +13,5 @@ build/
 reports/
 *.report.json
 *.report.md
+labs/modsecurity-crs/runtime/
+labs/modsecurity-crs/reports/*.tmp

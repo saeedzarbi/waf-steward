@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2-development]
   pull_request:
 
 permissions:
@@ -64,3 +64,6 @@ jobs:
         run: |
           python -m venv /tmp/v && /tmp/v/bin/pip install dist/*.whl
           /tmp/v/bin/waf-steward --version
+          /tmp/v/bin/waf-steward triage --adapter modsecurity --logs examples/modsecurity-audit.jsonl --format json >/tmp/modsec.json
+          python -c "import json; json.load(open('/tmp/modsec.json'))"
+          /tmp/v/bin/python -c "import waf_steward.adapters.modsecurity, pathlib; print(pathlib.Path(waf_steward.adapters.modsecurity.__file__).name)"
