@@ -1,0 +1,107 @@
+# ModSecurity v3 and OWASP CRS validation lab
+
+This lab is a local, disposable environment for validating WAF Steward against
+real ModSecurity JSON audit logs. It does not require F5 hardware, commercial
+licenses, cloud accounts, or production traffic.
+
+All services bind to localhost. Test data is synthetic. The lab must not be
+pointed at external or production systems.
+
+## Components
+
+| Service | Role | Host binding |
+|---|---|---|
+| `backend` | Deterministic Python application | internal only |
+| `waf-blocking` | ModSecurity v3 + OWASP CRS, `SecRuleEngine On` | `127.0.0.1:18080` |
+| `waf-detection` | Same image, `DetectionOnly` | `127.0.0.1:18081` |
+
+Pinned images:
+
+- `owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44`
+- Backend base: `python:3.12.16-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc`
+
+The CRS image provides ModSecurity v3 on nginx. CRS 4.25.3 is the current LTS
+line used by this lab.
+
+## Requirements
+
+- Docker Engine with Compose
+- Python 3.10+ with this repository installed (`pip install -e .`)
+
+Docker is a development tool. Normal unit tests do not need it.
+
+## Commands
+
+From the repository root:
+
+```bash
+# Start
+bash labs/modsecurity-crs/scripts/up.sh
+
+# Validate (localhost only)
+python labs/modsecurity-crs/scripts/validate.py
+
+# Collect and sanitize audit logs
+bash labs/modsecurity-crs/scripts/collect.sh
+
+# Stop and remove containers
+bash labs/modsecurity-crs/scripts/down.sh
+```
+
+On Windows PowerShell:
+
+```powershell
+labs/modsecurity-crs/scripts/up.ps1
+python labs/modsecurity-crs/scripts/validate.py
+labs/modsecurity-crs/scripts/down.ps1
+```
+
+Equivalent Compose commands:
+
+```bash
+docker compose -f labs/modsecurity-crs/compose.yaml up -d --build
+docker compose -f labs/modsecurity-crs/compose.yaml down --volumes --remove-orphans
+```
+
+## What the validation suite checks
+
+`fixtures/cases.json` contains independently labeled requests:
+
+- ordinary legitimate traffic
+- JSON, Unicode and rich-text input
+- multiple parameters
+- backend-generated HTTP 403
+- malformed JSON
+- representative CRS XSS, SQLi and traversal requests against this lab only
+- detection-only versus blocking comparison
+- duplicate requests
+
+The runner refuses any target other than localhost. It records expected versus
+observed outcomes without rewriting labels.
+
+## Audit logs and privacy
+
+ModSecurity writes JSON serial audit logs inside each WAF container. Collection
+copies those files into `runtime/`, which is gitignored. `sanitize_audit.py`
+then removes request bodies, response bodies, cookies, authorization headers,
+query values and matched values.
+
+Committed fixtures, when present, must come from this sanitizer and be reviewed
+by hand. Never commit raw lab logs if they still contain payloads or secrets.
+
+An HTTP 403 is not treated as a WAF block. Confirmed interruption requires
+`transaction.is_interrupted`.
+
+## Adding fixtures
+
+1. Add a case to `fixtures/cases.json` with an independent label.
+2. Re-run the lab and sanitizer.
+3. Keep only synthetic data from this lab.
+4. Do not change labels to hide a mismatch.
+
+## Optional go-ftw
+
+The official CRS regression runner is go-ftw (`ghcr.io/coreruleset/go-ftw:2.8.0`).
+Use it only against this lab, preferably in DetectionOnly mode with
+`CRS_ENABLE_TEST_MARKER=1`. Phase 2 records go-ftw as optional; the primary
+evidence is the labeled localhost suite and parser validation of real audit logs.
