@@ -58,6 +58,9 @@ class RequestRecord:
     content_type: str | None = None
     # Parameters parsed from query string / body (raw, in memory only).
     params: dict[str, list[str]] = field(default_factory=dict)
+    # Optional engine observations. F5 records leave these unset.
+    interrupted: bool | None = None
+    engine_mode: str | None = None
 
     @property
     def is_blocked(self) -> bool:
