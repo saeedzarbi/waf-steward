@@ -7,6 +7,7 @@ selected, executed, passed, failed and skipped fixtures.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -16,6 +17,7 @@ import tarfile
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -25,10 +27,13 @@ RUNTIME = LAB / "runtime" / "ftw"
 REPORTS = LAB / "reports"
 LOG_DIR = LAB / "runtime" / "ftw-logs"
 FTW_VERSION = "2.8.0"
+FTW_ARCHIVE = f"ftw_{FTW_VERSION}_linux_amd64.tar.gz"
+FTW_SHA256 = "05c764379ffe0d3ea9319b7123534720c101ced282696dfa1e385aedbe8782bd"
 CRS_TAG = "v4.25.3"
 CRS_COMMIT = "4e35c7cbd92487a2c98d5dda0ed8178965f24775"
 DEST = "http://127.0.0.1:18084"
-INCLUDE = r"9411(00|10)|942100"
+# Representative PL1 families observed or intended for this listener. Not full CRS coverage.
+INCLUDE = r"9411(00|10|60)|942(100|190)|9301(00|10)|932160"
 PROBE_MARKER = "waf-steward-ftw-probe"
 
 
@@ -36,12 +41,12 @@ def download_ftw(dest: Path) -> Path:
     binary = dest / "ftw"
     if binary.exists():
         return binary
-    url = (
-        f"https://github.com/coreruleset/go-ftw/releases/download/v{FTW_VERSION}/"
-        f"ftw_{FTW_VERSION}_linux_amd64.tar.gz"
-    )
+    url = f"https://github.com/coreruleset/go-ftw/releases/download/v{FTW_VERSION}/{FTW_ARCHIVE}"
     archive = dest / "ftw.tgz"
     urllib.request.urlretrieve(url, archive)
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if digest != FTW_SHA256:
+        raise SystemExit(f"go-ftw archive checksum mismatch: {digest}")
     with tarfile.open(archive, "r:gz") as tar:
         member = next(
             (item for item in tar.getmembers() if Path(item.name).name == "ftw" and item.isfile()), None
@@ -61,8 +66,8 @@ def prepare_log_dir() -> Path:
     if not log_file.exists():
         log_file.touch()
     try:
-        LOG_DIR.chmod(0o777)
-        log_file.chmod(0o666)
+        LOG_DIR.chmod(0o755)
+        log_file.chmod(0o644)
     except OSError:
         pass
     return log_file
@@ -127,6 +132,7 @@ def summarize_ftw(stdout: str) -> dict[str, Any]:
     failed = payload.get("failed") or []
     skipped = payload.get("skipped") or []
     ignored = payload.get("ignored") or []
+    skipped_families = Counter(str(item).split("-", 1)[0] for item in skipped)
     return {
         "parsed": True,
         "executed": len(success) + len(failed),
@@ -137,6 +143,8 @@ def summarize_ftw(stdout: str) -> dict[str, Any]:
         "passed_ids": success,
         "failed_ids": failed,
         "skipped_count": len(skipped),
+        "skipped_families": dict(sorted(skipped_families.items())),
+        "discovered_tests": len(success) + len(failed) + len(skipped) + len(ignored),
     }
 
 
@@ -196,7 +204,10 @@ def main() -> int:
         "crs_commit": CRS_COMMIT,
         "destination": DEST,
         "include": INCLUDE,
+        "discovered_fixture_files": len(selected),
         "selected_fixture_files": len(selected),
+        "include_note": "go-ftw --include filters individual tests, not fixture files",
+        "ftw_sha256": FTW_SHA256,
         "log_file": str(log_file),
         "marker_probe": probe,
         "notes": [

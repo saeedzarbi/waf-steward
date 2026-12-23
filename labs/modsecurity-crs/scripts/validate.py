@@ -132,6 +132,8 @@ def _load_adapter():
 def classify_observation(case: dict[str, Any], result: dict[str, Any], interrupted: bool | None) -> str:
     if result.get("failure_class") == "infrastructure" or result.get("http_status") is None:
         return "infrastructure"
+    if interrupted is None:
+        return "missing_audit"
     if case["id"] == "app-http-403" and result["http_status"] == 403 and interrupted is not True:
         return "application_http_error"
     if interrupted is True:
@@ -223,29 +225,31 @@ def engine_versions() -> dict[str, str]:
 
 def correlate(raw_path: Path, case_id: str) -> dict[str, Any] | None:
     # Correlation uses the unsanitized URI in the local runtime log only.
+    matches: list[dict[str, Any]] = []
     for line in raw_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         item = json.loads(line)
         uri = item.get("transaction", {}).get("request", {}).get("uri", "")
-        if f"ws_case={case_id}" in uri or (
-            case_id in {"legit-health", "legit-home"}
-            and urllib.parse.urlsplit(uri).path in {"/healthz", "/"}
-            and case_id.split("-", 1)[1] in uri
-        ):
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(uri).query, keep_blank_values=True)
+        if query.get("ws_case") == [case_id]:
             tx = item["transaction"]
-            return {
-                "is_interrupted": tx.get("is_interrupted"),
-                "http_code": (tx.get("response") or {}).get("http_code"),
-                "rule_ids": [
-                    (msg.get("details") or {}).get("ruleId")
-                    for msg in tx.get("messages") or []
-                    if isinstance(msg, dict)
-                ],
-                "engine": (tx.get("producer") or {}).get("secrules_engine"),
-                "match_count": len(tx.get("messages") or []),
-            }
-    return None
+            matches.append(
+                {
+                    "is_interrupted": tx.get("is_interrupted"),
+                    "http_code": (tx.get("response") or {}).get("http_code"),
+                    "rule_ids": [
+                        (msg.get("details") or {}).get("ruleId")
+                        for msg in tx.get("messages") or []
+                        if isinstance(msg, dict)
+                    ],
+                    "engine": (tx.get("producer") or {}).get("secrules_engine"),
+                    "match_count": len(tx.get("messages") or []),
+                }
+            )
+    if not matches:
+        return None
+    return matches[-1]
 
 
 def write_reports(payload: dict[str, Any]) -> None:
@@ -344,29 +348,6 @@ def main() -> int:
     for result, case in zip(results, CASES["cases"], strict=True):
         raw = logs["detection"] if case["engine"] == "detection" else logs["blocking"]
         audit = correlate(raw, case["id"])
-        # /healthz may be absent from the audit log; fall back to path only then.
-        if audit is None and case["id"] in {"legit-health", "legit-home"}:
-            path = "/healthz" if case["id"] == "legit-health" else "/"
-            audit = None
-            for line in raw.read_text(encoding="utf-8").splitlines():
-                if not line.strip():
-                    continue
-                item = json.loads(line)
-                uri = item.get("transaction", {}).get("request", {}).get("uri", "")
-                if urllib.parse.urlsplit(uri).path == path:
-                    tx = item["transaction"]
-                    audit = {
-                        "is_interrupted": tx.get("is_interrupted"),
-                        "http_code": (tx.get("response") or {}).get("http_code"),
-                        "rule_ids": [
-                            (msg.get("details") or {}).get("ruleId")
-                            for msg in tx.get("messages") or []
-                            if isinstance(msg, dict)
-                        ],
-                        "engine": (tx.get("producer") or {}).get("secrules_engine"),
-                        "match_count": len(tx.get("messages") or []),
-                    }
-                    break
         result["audit"] = audit
         interrupted = None if not audit else audit.get("is_interrupted")
         observation = classify_observation(

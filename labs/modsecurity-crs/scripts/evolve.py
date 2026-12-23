@@ -104,37 +104,46 @@ def collect(service: str, dest: Path) -> None:
 def correlate(raw_path: Path, case_id: str) -> dict[str, Any] | None:
     if not raw_path.exists():
         return None
+    matches: list[dict[str, Any]] = []
     for line in raw_path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         item = json.loads(line)
         uri = item.get("transaction", {}).get("request", {}).get("uri", "")
-        if f"ws_case={case_id}" in uri or (
-            case_id in {"legit-health", "legit-home"} and urllib.parse.urlsplit(uri).path in {"/healthz", "/"}
-        ):
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(uri).query, keep_blank_values=True)
+        if query.get("ws_case") == [case_id]:
             tx = item["transaction"]
-            return {
-                "is_interrupted": tx.get("is_interrupted"),
-                "http_code": (tx.get("response") or {}).get("http_code"),
-                "rule_ids": [
-                    (msg.get("details") or {}).get("ruleId")
-                    for msg in tx.get("messages") or []
-                    if isinstance(msg, dict)
-                ],
-            }
-    return None
+            matches.append(
+                {
+                    "is_interrupted": tx.get("is_interrupted"),
+                    "http_code": (tx.get("response") or {}).get("http_code"),
+                    "rule_ids": [
+                        (msg.get("details") or {}).get("ruleId")
+                        for msg in tx.get("messages") or []
+                        if isinstance(msg, dict)
+                    ],
+                    "engine": (tx.get("producer") or {}).get("secrules_engine"),
+                    "modsecurity": (tx.get("producer") or {}).get("modsecurity"),
+                }
+            )
+    if not matches:
+        return None
+    # Repeated cases keep the last correlated transaction, matching the runner.
+    return matches[-1]
 
 
 def classify(case: dict[str, Any], result: dict[str, Any], audit: dict[str, Any] | None) -> str:
     if result.get("observation") == "infrastructure" or result.get("http_status") is None:
         return "infrastructure"
-    interrupted = None if not audit else audit.get("is_interrupted")
+    if audit is None:
+        return "missing_audit"
+    interrupted = audit.get("is_interrupted")
+    if not isinstance(interrupted, bool):
+        return "missing_audit"
     if case["id"] == "app-http-403" and result["http_status"] == 403 and interrupted is not True:
         return "application_http_error"
     if interrupted is True:
         return "confirmed_waf_block"
-    if audit is None and case["id"] != "legit-health":
-        return "missing_audit"
     if result["http_status"] and result["http_status"] < 400:
         return "allowed"
     return "uncertain"
@@ -172,12 +181,22 @@ def run_engine(base: str, service: str, label: str) -> dict[str, Any]:
         "baseline" if label == "baseline" else os.environ.get("CANDIDATE_POLICY", "candidate-regression")
     )
     policy_file = LAB / "policies" / policy_dir / "RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf"
+    engine_version = next(
+        (
+            str(item.get("audit", {}).get("modsecurity"))
+            for item in results
+            if item.get("audit") and item["audit"].get("modsecurity")
+        ),
+        None,
+    )
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "policy": label if label == "baseline" else str(policy_dir),
         "corpus_version": "phase2-cases.json",
         "corpus_hash": file_hash(LAB / "fixtures" / "cases.json"),
         "image": IMAGE,
+        "engine_version": engine_version,
+        "crs_version": "4.25.3",
         "policy_hash": file_hash(policy_file),
         "transactions_sent": sent,
         "cases": results,
@@ -191,6 +210,11 @@ def main() -> int:
     wait_http(CANDIDATE + "/healthz")
     baseline = run_engine(BASELINE, "waf-baseline", "baseline")
     candidate = run_engine(CANDIDATE, "waf-candidate", "candidate")
+    sys.path.insert(0, str(LAB / "scripts"))
+    from sanitize_audit import sanitize_file
+
+    sanitize_file(RUNTIME / "baseline.raw.jsonl", RUNTIME / "baseline.sanitized.jsonl")
+    sanitize_file(RUNTIME / "candidate.raw.jsonl", RUNTIME / "candidate.sanitized.jsonl")
     (RUNTIME / "baseline-results.json").write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
     (RUNTIME / "candidate-results.json").write_text(json.dumps(candidate, indent=2) + "\n", encoding="utf-8")
     sys.path.insert(0, str(ROOT / "src"))

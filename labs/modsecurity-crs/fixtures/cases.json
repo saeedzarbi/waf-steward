@@ -8,7 +8,8 @@
       "intent": "legitimate",
       "engine": "blocking",
       "method": "GET",
-      "path": "/healthz",
+      "path": "/health",
+      "notes": "Uses an inspected application path. /healthz is answered by nginx and is not ModSecurity evidence.",
       "expected_waf": "allow",
       "expected_application": "success",
       "label_source": "lab-operator"

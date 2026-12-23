@@ -64,3 +64,7 @@ def test_lab_targets_are_localhost_only():
     assert "127.0.0.1:18084:8080" in evolution
     assert "privileged:" not in text
     assert "privileged:" not in evolution
+    workflow = (LAB.parent.parent / ".github" / "workflows" / "lab.yml").read_text(encoding="utf-8")
+    assert "chmod 0777" not in workflow
+    assert "chmod 0666" not in workflow
+    assert "candidate-compat-regression" in workflow
