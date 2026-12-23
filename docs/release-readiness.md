@@ -3,58 +3,60 @@
 This document prepares a later release. The package version remains `0.1.0`
 until a release is explicitly approved.
 
-## Verified features
+## Blocking issues
 
-- Existing F5 triage, audit, profile, analyze and mask commands
-- Canonical policy snapshots for F5 and a ModSecurity SecLang subset
-- Deterministic policy diff
-- Exception inventory and lifecycle review
-- Laboratory baseline/candidate comparison and regression gate
+- Package version change still requires explicit maintainer approval
+- Laboratory workflows must be re-run on the hardening commit; earlier lab
+  numbers are historical
+- Public demonstration of scenarios A-C requires those new laboratory results
 
-## Test evidence
-
-Verified on `v2-development` commit `aafa884`:
-
-- Local unit tests: 240 passed, 1 skipped
-- Local coverage: 90% (`3155` statements, `301` missed)
-- CI: [51418083065](https://github.com/saeedzarbi/waf-steward/actions/runs/51418083065)
-- Laboratory workflow: [51418083072](https://github.com/saeedzarbi/waf-steward/actions/runs/51418083072)
-- Phase 2 lab: 16 transactions, 12/12 comparable expectations, 0 parser failures
-- Evolution regression candidate: gate FAIL, `crs-xss-query` newly allowed
-- Corrected candidate: gate PASS, 14/14 unchanged
-- go-ftw subset: 35 executed, 35 passed, 0 failed, 5136 skipped
-
-Re-run these checks on any later release commit. Do not copy these numbers
-forward without verification.
-
-## Known limitations
+## Non-blocking limitations
 
 - ModSecurity import is a documented subset, not a full effective-policy engine
 - F5 and CRS semantics are not interchangeable
 - go-ftw coverage is a pinned subset, not the full CRS suite
 - Reviewer metadata is not authenticated approval
 - Docker is required for live laboratory replay
+- No live F5 device validation is claimed
+- Snapshot hashes identify inputs; they are not a tamper-proof audit chain
 
-## Documentation status
+## Future enhancements
 
-README, adapter, format, diff, exception, gate and laboratory documents describe
-implemented behaviour and current limits.
+These are not release blockers: Coraza/FortiWeb adapters, live read-only
+collection, authenticated change approval, SARIF, full CRS regression coverage.
 
-## Packaging status
+## Security-critical findings
+
+See [`docs/security-audit.md`](security-audit.md). The gate, include
+confinement, duplicate-rule handling and laboratory correlation defects found
+in this review were corrected on `v2-development`.
+
+## Verification status
+
+Re-run these checks on the release commit. Do not copy earlier numbers forward
+without verification.
+
+Local hardening verification is recorded after the test run in the final
+engineering report. Laboratory and go-ftw evidence must come from GitHub
+Actions because Docker is unavailable on the Windows development machine.
+
+## Packaging
 
 The project still builds a `0.1.0` wheel with no mandatory runtime dependencies.
 
-## Compatibility status
+## Compatibility
 
-Python 3.10+ remains required. Existing F5 exit codes are unchanged. New
-evolution commands add exit code 3 for inconclusive gates.
+Python 3.10+ remains required. Existing F5 commands keep their previous exit
+codes. Policy-evolution commands use exit 3 for `INCONCLUSIVE`. Replay `FAIL`
+returns 1 by default.
 
-## Demonstration readiness
+## Demonstration
 
-Follow `examples/policy-evolution/README.md`. Live replay requires Docker.
+Follow [`examples/policy-evolution/README.md`](../examples/policy-evolution/README.md).
+Offline commands can run without Docker. Laboratory scenarios require Docker.
 
 ## Outstanding release blockers
 
 - Explicit approval to change the package version
-- Re-run of all CI and laboratory workflows on the release commit
+- Successful CI and laboratory workflows on the release commit
 - Maintainer review of known limitations before any public readiness claim

@@ -2,8 +2,11 @@
 
 # waf-steward
 
-**Open-source WAF policy intelligence, safety and governance.**
-WAF Steward helps security teams understand, review, and validate WAF policy changes before they become operational risks.
+**Treat WAF Policy Like Code.**
+
+WAF Steward helps security teams understand, review, and validate WAF policy
+changes before they become operational risks. It is an offline analysis tool,
+not a WAF engine.
 
 [![CI](https://github.com/saeedzarbi/waf-steward/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saeedzarbi/waf-steward/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://github.com/saeedzarbi/waf-steward/blob/main/pyproject.toml)
@@ -15,7 +18,16 @@ WAF Steward helps security teams understand, review, and validate WAF policy cha
 
 ---
 
-waf-steward reads an exported ASM policy and request logs, then tells you:
+WAF Steward is for application security engineers and DevSecOps teams who need
+evidence before a WAF policy change. F5 ASM / Advanced WAF analysis is the
+original workflow. ModSecurity v3 and OWASP CRS support was added after
+community request and is experimentally validated in a local laboratory.
+
+On the current development branch the tool can inspect a policy snapshot,
+compare two snapshots, review exception metadata, and apply a regression gate
+to labeled laboratory results. It never changes a WAF.
+
+The original F5 workflow reads an exported ASM policy and request logs, then tells you:
 
 - which blocked requests are probably **false positives**, with evidence and the **narrowest**
   exception that would fix each one;
@@ -26,8 +38,8 @@ waf-steward reads an exported ASM policy and request logs, then tells you:
 
 It never changes the device. It proposes; people review, test on staging and apply.
 
-> **Status:** alpha (v0.1.0). Offline analysis of exported files. Rules and report formats may
-> still change between minor versions.
+> **Status:** alpha (package version remains 0.1.0). Offline analysis of exported
+> files. Rules and report formats may still change between minor versions.
 
 ## Why
 
@@ -45,6 +57,21 @@ payment processor, a government service) tends to fail in three predictable ways
 
 waf-steward makes the first two visible and cheap to act on, and produces the evidence the third
 needs.
+
+## Capability matrix
+
+| Capability | F5 | ModSecurity / CRS | Status |
+|---|---|---|---|
+| Offline log analysis | Yes | JSON audit ingestion | Implemented |
+| Policy inspection | Declarative JSON export | Documented SecLang subset | Implemented; CRS import is partial by design |
+| Policy diff | Canonical F5 snapshot | Canonical ModSecurity snapshot | Implemented |
+| Exception lifecycle | Inventory and review | Inventory and review | Implemented |
+| Laboratory replay | No live F5 device claim | Local Docker lab | Experimentally validated in CI |
+| Regression gate | Uses supplied result files | Uses supplied result files | Implemented |
+| Live read-only collection | Library only, not CLI | Not supported | Planned |
+| Change approval / deploy | Out of scope | Out of scope | Planned |
+
+F5 and ModSecurity do not have equivalent feature coverage.
 
 ## Features
 
@@ -132,34 +159,9 @@ The SQL injection, XSS and path traversal attempts in the same logs are classifi
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    P[Policy JSON export] --> PP[policy.py]
-    L[Request logs<br/>JSONL / JSON / CSV / key=value] --> LP[logs.py]
-    O[OpenAPI spec] --> OP[openapi.py]
-
-    PP --> AU[audit.py<br/>exception debt]
-    PP --> TR
-    LP --> TR[triage.py<br/>false positive candidates]
-    LP --> PF[profile.py<br/>inferred app profile]
-    PP --> PF
-    OP --> PF
-
-    TR --> BP[benign.py<br/>deterministic classifiers]
-    TR --> PR[proposals.py<br/>build + validate]
-    TR -. needs_review .-> AI[ai.py<br/>optional advisor]
-    AI -. structured opinion .-> PR
-
-    AU --> RP[report.py<br/>Markdown / JSON]
-    PR --> RP
-    PF --> RP
-    MS[masking.py] --> RP
-    RP --> CLI[cli.py<br/>exit codes]
-
-    IC[icontrol.py<br/>GET-only, library only] -.-> PP
-    MJ[ModSecurity JSON audit] --> AD[adapters/modsecurity.py]
-    AD --> TR
-```
+See [docs/architecture.md](docs/architecture.md) for the implemented V2 path:
+adapters, canonical snapshots, diff, exception lifecycle, laboratory replay and
+the regression gate. The original F5 modules remain in place.
 
 ## Install
 
@@ -182,7 +184,17 @@ waf-steward --version
 
 Python 3.10+. No runtime dependencies.
 
-## Quickstart (synthetic fixtures)
+## Quickstart
+
+A new user can inspect a synthetic ModSecurity snapshot without Docker:
+
+```bash
+pip install -e .
+waf-steward policy inspect --adapter modsecurity --policy examples/modsecurity/baseline --format json
+waf-steward policy diff --adapter modsecurity --before examples/modsecurity/baseline --after examples/modsecurity/candidate-regression
+```
+
+The original F5 fixtures remain in [`examples/`](examples/).
 
 The `examples/` folder holds a synthetic policy, 441 synthetic requests in three log formats and a
 partial OpenAPI spec for a fictional bank portal. Nothing in it is real data.
@@ -275,8 +287,10 @@ Common options: `--format markdown|json`, `-o FILE`, `--fail-on none|info|low|me
 `--log-format auto|jsonl|json|csv|kv`. Triage: `--include-alerted`, `--min-count`, `--top`.
 
 Exit codes: `0` OK, `1` a finding at or above `--fail-on` or a regression-gate
-`FAIL`, `2` usage or input error, `3` regression-gate `INCONCLUSIVE` on the new
+`FAIL`, `2` usage or input error, `3` regression-gate `INCONCLUSIVE` on the
 policy-evolution commands. Existing F5 commands keep their previous exit codes.
+Replay `FAIL` returns 1 by default; `--no-fail-on-regression` reports the
+decision without failing the process.
 
 ### Rules
 

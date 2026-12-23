@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased — Pre-release hardening
+
+- Refuse a regression-gate `PASS` when labels, interruption evidence, corpus
+  identity or observations are missing or inconsistent.
+- Reject duplicate JSON keys in replay results, exception metadata and
+  ModSecurity audit logs.
+- Mark duplicate SecLang rule IDs and runtime `ctl` actions as incomplete imports.
+- Distinguish unobserved rules from rules whose existence is unknown after a
+  partial import.
+- Correlate laboratory cases by exact `ws_case` values and stop treating missing
+  `/healthz` audit evidence as an allow.
+- Add a synthetic application-compatibility regression candidate for the lab.
+- Pin GitHub Actions to commit SHAs, verify the go-ftw archive checksum, and
+  stop uploading raw evolution audit logs.
+
 ## Unreleased — Policy intelligence and safe policy evolution
 
 - Add a canonical policy snapshot model that keeps F5 and ModSecurity semantics

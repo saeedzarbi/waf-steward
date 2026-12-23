@@ -2,20 +2,36 @@
 
 `waf-steward replay compare` reads two laboratory result files and classifies
 each case using recorded observations. Confirmed WAF blocking requires engine
-interruption evidence when that evidence is available. HTTP status alone is not
-treated as a block.
+interruption evidence. HTTP status alone is not treated as a block.
 
-Default gate:
+## Outcomes
 
-- `PASS` (exit 0): no labeled regression and evidence is sufficient
-- `FAIL` (exit 1 with `--fail-on-regression`): a labeled legitimate request
-  became newly blocked, or a labeled security case became newly allowed
-- `INCONCLUSIVE` (exit 3): critical evidence is missing or incomplete
+| Decision | Default exit | Meaning |
+|---|---|---|
+| `PASS` | 0 | Every labeled case is comparable, unchanged and supported by interruption evidence |
+| `FAIL` | 1 | A labeled allow-case became newly blocked, or a labeled block-case became newly allowed |
+| `INCONCLUSIVE` | 3 | Evidence is missing, skipped, inconsistent or otherwise insufficient |
+| Invalid input | 2 | The result file is malformed, has duplicate keys or IDs, or contains an unsupported observation |
+
+`--no-fail-on-regression` keeps a `FAIL` decision in the report and returns exit
+0. `INCONCLUSIVE` still returns 3.
+
+## PASS is refused when
+
+- baseline or candidate evidence is missing
+- the corpus is empty
+- test identifiers are duplicated or do not match
+- labels differ or required labels are absent
+- a required case is skipped
+- interruption evidence is missing or conflicts with the observation
+- an observation is unsupported
+- corpus, engine, CRS or image identity is present on one side and missing or
+  different on the other
+- a behavioral change cannot be classified as a labeled regression
+
+Missing evidence is not treated as unchanged behaviour.
+
+Hashes identify local inputs. They do not authenticate the producer or make a
+local file immutable.
 
 The gate never deploys a policy.
-
-The recorded laboratory run
-[51418083072](https://github.com/saeedzarbi/waf-steward/actions/runs/51418083072)
-rejected the synthetic XSS exclusion candidate and passed the corrected
-candidate. Details are in
-[`labs/modsecurity-crs/reports/evolution-validation.md`](../labs/modsecurity-crs/reports/evolution-validation.md).

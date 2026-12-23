@@ -1,0 +1,291 @@
+{
+  "tool": "waf-steward",
+  "version": "0.1.0",
+  "command": "exceptions",
+  "generated_at": "2026-12-23T19:55:04+00:00",
+  "read_only": true,
+  "note": "waf-steward is read-only: nothing in this report has been applied to any device. Proposals must be reviewed, tested on staging and applied through your change process.",
+  "inputs": {
+    "policy": "candidate-regression"
+  },
+  "summary": {
+    "findings": 11,
+    "by_severity": {
+      "high": 4,
+      "medium": 7,
+      "low": 0,
+      "info": 0
+    },
+    "by_rule": {
+      "EXC001": 4,
+      "EXC007": 4,
+      "EXC009": 3
+    }
+  },
+  "findings": [
+    {
+      "id": "EXC001-4e81a73e",
+      "category": "exceptions",
+      "rule": "EXC001",
+      "title": "Exception 81026f3b095e has no governance metadata",
+      "severity": "medium",
+      "detail": "Native configuration has no sidecar record for owner, justification or review dates.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: 81026f3b095e"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC001-a642abb1",
+      "category": "exceptions",
+      "rule": "EXC001",
+      "title": "Exception a14be77a6a87 has no governance metadata",
+      "severity": "medium",
+      "detail": "Native configuration has no sidecar record for owner, justification or review dates.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: a14be77a6a87"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC001-ad875255",
+      "category": "exceptions",
+      "rule": "EXC001",
+      "title": "Exception 2991d7ea2287 has no governance metadata",
+      "severity": "medium",
+      "detail": "Native configuration has no sidecar record for owner, justification or review dates.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: 2991d7ea2287"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC001-c9282cf4",
+      "category": "exceptions",
+      "rule": "EXC001",
+      "title": "Exception d21470573d14 has no governance metadata",
+      "severity": "medium",
+      "detail": "Native configuration has no sidecar record for owner, justification or review dates.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: d21470573d14"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC007-1fe12af3",
+      "category": "exceptions",
+      "rule": "EXC007",
+      "title": "Exception 81026f3b095e has a broad scope",
+      "severity": "high",
+      "detail": "Broad removals, wildcards or tag-wide updates require explicit review.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: 81026f3b095e"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC007-3e227cad",
+      "category": "exceptions",
+      "rule": "EXC007",
+      "title": "Exception d21470573d14 has a broad scope",
+      "severity": "high",
+      "detail": "Broad removals, wildcards or tag-wide updates require explicit review.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: d21470573d14"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC007-bc10daed",
+      "category": "exceptions",
+      "rule": "EXC007",
+      "title": "Exception a14be77a6a87 has a broad scope",
+      "severity": "high",
+      "detail": "Broad removals, wildcards or tag-wide updates require explicit review.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: a14be77a6a87"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC007-fe616309",
+      "category": "exceptions",
+      "rule": "EXC007",
+      "title": "Exception 2991d7ea2287 has a broad scope",
+      "severity": "high",
+      "detail": "Broad removals, wildcards or tag-wide updates require explicit review.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: 2991d7ea2287"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC009-3e59f437",
+      "category": "exceptions",
+      "rule": "EXC009",
+      "title": "Exception 2991d7ea2287 refers to rule 941390 that was not observed in the imported subset",
+      "severity": "medium",
+      "detail": "The referenced rule was not observed in the imported files. This is not confirmation that the rule is absent from the installed engine.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: 2991d7ea2287"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC009-3f983012",
+      "category": "exceptions",
+      "rule": "EXC009",
+      "title": "Exception d21470573d14 refers to rule 941100 that was not observed in the imported subset",
+      "severity": "medium",
+      "detail": "The referenced rule was not observed in the imported files. This is not confirmation that the rule is absent from the installed engine.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: d21470573d14"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    },
+    {
+      "id": "EXC009-7d72747a",
+      "category": "exceptions",
+      "rule": "EXC009",
+      "title": "Exception 81026f3b095e refers to rule 941160 that was not observed in the imported subset",
+      "severity": "medium",
+      "detail": "The referenced rule was not observed in the imported files. This is not confirmation that the rule is absent from the installed engine.",
+      "evidence": {
+        "count": 0,
+        "distinct_clients": 0,
+        "first_seen": null,
+        "last_seen": null,
+        "samples": [],
+        "support_ids": [],
+        "notes": [
+          "exception: 81026f3b095e"
+        ]
+      },
+      "proposal": null,
+      "tags": [
+        "exception-lifecycle"
+      ],
+      "score": null
+    }
+  ]
+}

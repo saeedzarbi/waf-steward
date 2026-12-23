@@ -124,8 +124,8 @@ localhost port `18084` in DetectionOnly mode with `CRS_ENABLE_TEST_MARKER=1`:
 ```bash
 mkdir -p labs/modsecurity-crs/runtime/ftw-logs
 touch labs/modsecurity-crs/runtime/ftw-logs/error.log
-chmod 0777 labs/modsecurity-crs/runtime/ftw-logs
-chmod 0666 labs/modsecurity-crs/runtime/ftw-logs/error.log
+chmod 0755 labs/modsecurity-crs/runtime/ftw-logs
+chmod 0644 labs/modsecurity-crs/runtime/ftw-logs/error.log
 docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw up -d --build
 python labs/modsecurity-crs/scripts/run_go_ftw.py
 ```
@@ -136,8 +136,10 @@ runner first confirms that a CRS test marker is written to the live error log
 after a `/status/200` request, which is the path go-ftw uses for markers.
 
 
-The default include expression selects a small XSS/SQLi subset. This is not full
-CRS regression coverage. Results are written to `reports/go-ftw-validation.json`.
+The include expression selects representative XSS, SQLi, LFI and RCE fixtures.
+This is not full CRS regression coverage. The runner verifies the go-ftw 2.8.0
+Linux amd64 archive checksum before execution. Results are written to
+`reports/go-ftw-validation.json`.
 
 The go-ftw listener enables `tx.crs_xml_attr_inspect` so the selected official
 XML-attribute fixtures can run. Baseline and candidate evolution engines keep

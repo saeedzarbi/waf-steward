@@ -161,21 +161,27 @@ See [`docs/adapters.md`](adapters.md) and the lab README for validation details.
 
 ## ModSecurity / CRS configuration (SecLang subset)
 
-`waf-steward policy inspect --adapter modsecurity` reads a `.conf` file or a
-directory of `.conf` files. Supported directives:
+`waf-steward policy inspect --adapter modsecurity` reads a `.conf` or `.config`
+file, or a directory of those files. Supported directives:
 
 - `SecRuleEngine`
 - `SecRule`
+- `SecAction` and `SecDefaultAction` (recorded; `ctl` actions mark the import incomplete)
 - `SecRuleRemoveById`
 - `SecRuleRemoveByTag`
 - `SecRuleUpdateTargetById`
 - `SecRuleUpdateTargetByTag`
-- `Include` (relative or in-root paths, single-level globs)
+- `Include` (relative or in-root paths, single-level globs of `.conf`/`.config`)
 - selected engine settings such as audit-log format
 
-Unsupported directives are recorded and mark the snapshot incomplete. Includes
-cannot leave the policy root, loop, or use recursive `**` globs. The importer
-does not execute configuration.
+Unsupported directives are recorded and mark the snapshot incomplete. Duplicate
+rule identifiers also mark the snapshot incomplete. Includes cannot leave the
+policy root, follow an escaping path, loop, exceed depth or file limits, or use
+recursive `**` globs. Directory import reads matching files in sorted order;
+that listing is not a ModSecurity Include graph.
+
+Completeness means every observed directive was in this subset. It is not proof
+of the installed effective policy. The importer does not execute configuration.
 
 ## Exception metadata sidecar
 

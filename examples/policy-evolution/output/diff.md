@@ -16,4 +16,5 @@
 - Narrowed exclusions: 0
 
 - A configuration change is not a confirmed vulnerability.
-- Formatting and source order are ignored; semantic fields are compared.
+- Formatting is ignored. Directive order is preserved only as provenance; ModSecurity evaluation order can be security-relevant.
+- Exclusion or duplicate-rule order can change ModSecurity behaviour. This diff does not prove order-equivalent evaluation.
