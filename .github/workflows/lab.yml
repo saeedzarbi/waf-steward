@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
@@ -38,7 +38,7 @@ jobs:
         run: python labs/modsecurity-crs/scripts/validate.py
       - name: Upload validation artifacts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: modsecurity-crs-lab
           path: |
@@ -59,8 +59,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
@@ -96,6 +96,33 @@ jobs:
           assert "crs-xss-query" in payload["comparison"]["newly_allowed_security"]
           PY
           test "$status" -eq 1
+      - name: Compare baseline with synthetic compatibility candidate
+        run: |
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml down --volumes --remove-orphans
+          CANDIDATE_POLICY=candidate-compat-regression docker compose -f labs/modsecurity-crs/compose.evolution.yaml up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18082/healthz && curl -fsS http://127.0.0.1:18083/healthz; then
+              break
+            fi
+            sleep 2
+          done
+          CANDIDATE_POLICY=candidate-compat-regression python labs/modsecurity-crs/scripts/evolve.py
+          set +e
+          waf-steward replay compare \
+            --baseline labs/modsecurity-crs/runtime/evolution/baseline-results.json \
+            --candidate labs/modsecurity-crs/runtime/evolution/candidate-results.json \
+            --format json \
+            --fail-on-regression | tee labs/modsecurity-crs/reports/evolution-gate-compat.json
+          status=${PIPESTATUS[0]}
+          set -e
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          payload = json.loads(Path("labs/modsecurity-crs/reports/evolution-gate-compat.json").read_text())
+          assert payload["gate"]["decision"] == "FAIL", payload["gate"]
+          assert "legit-search" in payload["comparison"]["newly_blocked_legitimate"]
+          PY
+          test "$status" -eq 1
       - name: Restart with corrected candidate
         run: |
           docker compose -f labs/modsecurity-crs/compose.evolution.yaml down --volumes --remove-orphans
@@ -126,12 +153,14 @@ jobs:
             --after labs/modsecurity-crs/policies/candidate-regression --format json
       - name: Upload evolution artifacts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: modsecurity-crs-evolution
           path: |
             labs/modsecurity-crs/reports/
-            labs/modsecurity-crs/runtime/evolution/
+            labs/modsecurity-crs/runtime/evolution/baseline-results.json
+            labs/modsecurity-crs/runtime/evolution/candidate-results.json
+            labs/modsecurity-crs/runtime/evolution/*.sanitized.jsonl
           if-no-files-found: warn
       - name: Collect evolution diagnostics
         if: failure()
@@ -144,19 +173,19 @@ jobs:
 
   go-ftw:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - name: Start DetectionOnly laboratory with test markers
         run: |
           mkdir -p labs/modsecurity-crs/runtime/ftw-logs
-          chmod 0777 labs/modsecurity-crs/runtime/ftw-logs
+          chmod 0755 labs/modsecurity-crs/runtime/ftw-logs
           touch labs/modsecurity-crs/runtime/ftw-logs/error.log
-          chmod 0666 labs/modsecurity-crs/runtime/ftw-logs/error.log
+          chmod 0644 labs/modsecurity-crs/runtime/ftw-logs/error.log
           docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw up -d --build
       - name: Wait for go-ftw listener
         run: |
@@ -173,7 +202,7 @@ jobs:
         run: python labs/modsecurity-crs/scripts/run_go_ftw.py
       - name: Upload go-ftw artifacts
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: modsecurity-crs-go-ftw
           path: labs/modsecurity-crs/reports/go-ftw-validation.json
