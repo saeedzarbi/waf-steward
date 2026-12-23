@@ -204,6 +204,7 @@ def main() -> int:
             "This is not full CRS regression coverage.",
             "The runner targets localhost only.",
             "Raw WAF logs are not copied into the report.",
+            "The go-ftw listener enables XML attribute inspection used by official CRS fixtures.",
         ],
     }
     if not probe["marker_found"]:

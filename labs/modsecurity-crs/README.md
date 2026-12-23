@@ -138,3 +138,7 @@ after a `/status/200` request, which is the path go-ftw uses for markers.
 
 The default include expression selects a small XSS/SQLi subset. This is not full
 CRS regression coverage. Results are written to `reports/go-ftw-validation.json`.
+
+The go-ftw listener enables `tx.crs_xml_attr_inspect` so the selected official
+XML-attribute fixtures can run. Baseline and candidate evolution engines keep
+the CRS 4.25.3 LTS default.

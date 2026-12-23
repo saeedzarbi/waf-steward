@@ -104,6 +104,7 @@ services:
       ERRORLOG: /var/log/nginx/error.log
     volumes:
       - ./runtime/ftw-logs:/var/log/nginx
+      - ./policies/ftw/REQUEST-900-XML-ATTR-INSPECT.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-XML-ATTR-INSPECT.conf:ro
     ports:
       - "127.0.0.1:18084:8080"
     security_opt:
