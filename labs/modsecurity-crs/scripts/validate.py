@@ -46,7 +46,7 @@ def wait_http(url: str, timeout: float = 90.0) -> None:
                 if resp.status == 200:
                     return
                 last = f"status {resp.status}"
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             last = str(exc)
         time.sleep(1)
     raise SystemExit(f"timeout waiting for {url}: {last}")
@@ -55,7 +55,9 @@ def wait_http(url: str, timeout: float = 90.0) -> None:
 def send_case(case: dict[str, Any]) -> dict[str, Any]:
     base = BLOCKING if case["engine"] == "blocking" else DETECTION
     _refuse_remote(base)
-    query = urllib.parse.urlencode(case.get("query") or {}, doseq=True)
+    query_map = dict(case.get("query") or {})
+    query_map.setdefault("ws_case", case["id"])
+    query = urllib.parse.urlencode(query_map, doseq=True)
     path = case["path"] + (("?" + query) if query else "")
     url = base + path
     _refuse_remote(url)
@@ -74,7 +76,7 @@ def send_case(case: dict[str, Any]) -> dict[str, Any]:
         payload = exc.read(4096)
         status = exc.code
         source = "http_error"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return {
             "id": case["id"],
             "error": type(exc).__name__,
@@ -185,7 +187,13 @@ def inspect_parser(raw_path: Path, sanitized_path: Path) -> dict[str, Any]:
         "parser_ok": True,
         "sanitized_leaks": leaks,
         "raw_contains_request_body_field": '"body":' in raw_text,
-        "unique_ids": len({json.loads(line).get("transaction", {}).get("unique_id") for line in sanitized_path.read_text(encoding="utf-8").splitlines() if line.strip()}),
+        "unique_ids": len(
+            {
+                json.loads(line).get("transaction", {}).get("unique_id")
+                for line in sanitized_path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            }
+        ),
         "needs_review": all(f.rule == "modsecurity/needs_review" and f.proposal is None for f in findings),
     }
 
@@ -220,7 +228,11 @@ def correlate(raw_path: Path, case_id: str) -> dict[str, Any] | None:
             continue
         item = json.loads(line)
         uri = item.get("transaction", {}).get("request", {}).get("uri", "")
-        if f"ws_case={case_id}" in uri or (case_id in {"legit-health", "legit-home"} and urllib.parse.urlsplit(uri).path in {"/healthz", "/"} and case_id.split("-", 1)[1] in uri):
+        if f"ws_case={case_id}" in uri or (
+            case_id in {"legit-health", "legit-home"}
+            and urllib.parse.urlsplit(uri).path in {"/healthz", "/"}
+            and case_id.split("-", 1)[1] in uri
+        ):
             tx = item["transaction"]
             return {
                 "is_interrupted": tx.get("is_interrupted"),
@@ -323,7 +335,7 @@ def main() -> int:
     try:
         parser["blocking"] = inspect_parser(logs["blocking"], RUNTIME / "blocking.sanitized.jsonl")
         parser["detection"] = inspect_parser(logs["detection"], RUNTIME / "detection.sanitized.jsonl")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         failures.append({"class": "parser", "id": "ingestion", "detail": str(exc)})
         parser["error"] = str(exc)
 
@@ -331,11 +343,9 @@ def main() -> int:
     comparable = 0
     for result, case in zip(results, CASES["cases"], strict=True):
         raw = logs["detection"] if case["engine"] == "detection" else logs["blocking"]
-        audit = correlate(raw, case["id"]) if case["id"] not in {"legit-health", "legit-home"} else correlate(
-            raw, case["id"]
-        )
-        # Health and home have no ws_case marker; correlate by path.
-        if case["id"] in {"legit-health", "legit-home"}:
+        audit = correlate(raw, case["id"])
+        # /healthz may be absent from the audit log; fall back to path only then.
+        if audit is None and case["id"] in {"legit-health", "legit-home"}:
             path = "/healthz" if case["id"] == "legit-health" else "/"
             audit = None
             for line in raw.read_text(encoding="utf-8").splitlines():
@@ -359,7 +369,9 @@ def main() -> int:
                     break
         result["audit"] = audit
         interrupted = None if not audit else audit.get("is_interrupted")
-        observation = classify_observation(case, result, interrupted if isinstance(interrupted, bool) else None)
+        observation = classify_observation(
+            case, result, interrupted if isinstance(interrupted, bool) else None
+        )
         result["observation"] = observation
         verdict = expected_match(case, observation)
         result["expectation_met"] = verdict

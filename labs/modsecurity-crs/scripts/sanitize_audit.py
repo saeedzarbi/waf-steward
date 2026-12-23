@@ -35,14 +35,16 @@ def _scrub_uri(uri: Any) -> str:
     if not isinstance(uri, str) or not uri.startswith("/"):
         return "/"
     parts = urlsplit(uri)
-    # Keep query keys only; drop values.
-    keys = []
+    # Keep query keys only; drop values except lab case markers.
+    kept = []
     if parts.query:
         for item in parts.query.split("&"):
-            name = item.split("=", 1)[0]
-            if name:
-                keys.append(name)
-    query = "&".join(f"{name}=" for name in keys)
+            name, _, value = item.partition("=")
+            if not name:
+                continue
+            # Case markers are lab identifiers, not application secrets.
+            kept.append(f"{name}={value}" if name == "ws_case" else f"{name}=")
+    query = "&".join(kept)
     return urlunsplit(("", "", parts.path or "/", query, ""))
 
 
@@ -110,7 +112,9 @@ def sanitize_record(item: dict[str, Any]) -> dict[str, Any]:
                 "modsecurity": producer.get("modsecurity", ""),
                 "connector": producer.get("connector", ""),
                 "secrules_engine": producer.get("secrules_engine", ""),
-                "components": producer.get("components") if isinstance(producer.get("components"), list) else [],
+                "components": producer.get("components")
+                if isinstance(producer.get("components"), list)
+                else [],
             },
             "messages": messages,
         }

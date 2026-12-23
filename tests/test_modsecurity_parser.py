@@ -102,6 +102,15 @@ def test_detection_only_match_is_alerted_not_blocked(tmp_path):
     assert rec.interrupted is False
 
 
+def test_producer_component_trailing_quote_from_real_crs_image(tmp_path):
+    adapter = get_adapter("modsecurity")
+    item = real_tx()
+    item["transaction"]["messages"][0]["details"]["ver"] = ""
+    item["transaction"]["producer"]["components"] = ['OWASP_CRS/4.25.3"']
+    rec = adapter.load_events([write(tmp_path, item)])[0]
+    assert rec.violations[0].sig_name == "4.25.3"
+
+
 def test_producer_crs_version_used_when_rule_ver_missing(tmp_path):
     adapter = get_adapter("modsecurity")
     item = real_tx()
@@ -130,7 +139,10 @@ def test_multiple_rule_matches_are_kept(tmp_path):
         {
             "message": "Inbound Anomaly Score Exceeded",
             "details": {
-                "match": "Matched \"Operator `Ge' with parameter `5' against variable `TX:ANOMALY_SCORE' (Value: `10' )",
+                "match": (
+                    "Matched \"Operator `Ge' with parameter `5' against variable "
+                    "`TX:BLOCKING_INBOUND_ANOMALY_SCORE' (Value: `20' )"
+                ),
                 "ruleId": "949110",
                 "ver": "OWASP_CRS/4.25.3",
             },

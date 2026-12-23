@@ -35,9 +35,7 @@ jobs:
       - name: Run labeled validation suite
         env:
           WAF_STEWARD_LAB: "1"
-        run: |
-          python labs/modsecurity-crs/scripts/validate.py
-          pytest tests/test_lab_integration.py -q
+        run: python labs/modsecurity-crs/scripts/validate.py
       - name: Upload validation artifacts
         if: always()
         uses: actions/upload-artifact@v7

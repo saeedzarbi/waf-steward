@@ -30,7 +30,7 @@ MAX_MESSAGES = 256
 _TARGET = re.compile(
     r"against variable [`']("
     r"(?:ARGS(?:_GET|_POST|_NAMES)?|REQUEST_URI|REQUEST_FILENAME|REQUEST_BASENAME|"
-    r"QUERY_STRING|REQUEST_HEADERS|REQUEST_COOKIES|REQUEST_BODY|XML)"
+    r"QUERY_STRING|REQUEST_HEADERS|REQUEST_COOKIES|REQUEST_BODY|XML|TX|REQBODY_ERROR)"
     r")(?::([^`']{1,128}))?[`']",
     re.ASCII,
 )
@@ -181,7 +181,7 @@ def _producer_crs_versions(tx: dict[str, Any]) -> list[str]:
     for item in components:
         if not isinstance(item, str):
             continue
-        match = _CRS_COMPONENT.search(item)
+        match = _CRS_COMPONENT.search(item.strip().strip('"'))
         if match and match.group(1) not in found:
             found.append(match.group(1))
     return found
