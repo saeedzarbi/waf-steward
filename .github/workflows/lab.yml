@@ -54,3 +54,130 @@ jobs:
       - name: Shut down lab
         if: always()
         run: docker compose -f labs/modsecurity-crs/compose.yaml down --volumes --remove-orphans
+
+  evolution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Start baseline and regression candidate
+        run: docker compose -f labs/modsecurity-crs/compose.evolution.yaml up -d --build
+      - name: Wait for evolution listeners
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18082/healthz && curl -fsS http://127.0.0.1:18083/healthz; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml ps
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml logs
+          exit 1
+      - name: Compare baseline with synthetic regression candidate
+        run: |
+          python labs/modsecurity-crs/scripts/evolve.py
+          set +e
+          waf-steward replay compare \
+            --baseline labs/modsecurity-crs/runtime/evolution/baseline-results.json \
+            --candidate labs/modsecurity-crs/runtime/evolution/candidate-results.json \
+            --format json \
+            --fail-on-regression | tee labs/modsecurity-crs/reports/evolution-gate-regression.json
+          status=${PIPESTATUS[0]}
+          set -e
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          payload = json.loads(Path("labs/modsecurity-crs/reports/evolution-gate-regression.json").read_text())
+          assert payload["gate"]["decision"] == "FAIL", payload["gate"]
+          assert "crs-xss-query" in payload["comparison"]["newly_allowed_security"]
+          PY
+          test "$status" -eq 1
+      - name: Restart with corrected candidate
+        run: |
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml down --volumes --remove-orphans
+          CANDIDATE_POLICY=candidate-fixed docker compose -f labs/modsecurity-crs/compose.evolution.yaml up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18082/healthz && curl -fsS http://127.0.0.1:18083/healthz; then
+              break
+            fi
+            sleep 2
+          done
+          python labs/modsecurity-crs/scripts/evolve.py
+          waf-steward replay compare \
+            --baseline labs/modsecurity-crs/runtime/evolution/baseline-results.json \
+            --candidate labs/modsecurity-crs/runtime/evolution/candidate-results.json \
+            --format json \
+            --fail-on-regression | tee labs/modsecurity-crs/reports/evolution-gate-fixed.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          payload = json.loads(Path("labs/modsecurity-crs/reports/evolution-gate-fixed.json").read_text())
+          assert payload["gate"]["decision"] == "PASS", payload["gate"]
+          PY
+      - name: Import mounted laboratory exclusion files
+        run: |
+          waf-steward policy inspect --adapter modsecurity --policy labs/modsecurity-crs/policies/baseline --format json
+          waf-steward policy diff --adapter modsecurity \
+            --before labs/modsecurity-crs/policies/baseline \
+            --after labs/modsecurity-crs/policies/candidate-regression --format json
+      - name: Upload evolution artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: modsecurity-crs-evolution
+          path: |
+            labs/modsecurity-crs/reports/
+            labs/modsecurity-crs/runtime/evolution/
+          if-no-files-found: warn
+      - name: Collect evolution diagnostics
+        if: failure()
+        run: |
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml ps
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml logs --no-color
+      - name: Shut down evolution lab
+        if: always()
+        run: docker compose -f labs/modsecurity-crs/compose.evolution.yaml down --volumes --remove-orphans
+
+  go-ftw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Start DetectionOnly laboratory with test markers
+        run: docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw up -d --build
+      - name: Wait for go-ftw listener
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18084/healthz; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw ps
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw logs
+          exit 1
+      - name: Run pinned go-ftw subset
+        run: python labs/modsecurity-crs/scripts/run_go_ftw.py
+      - name: Upload go-ftw artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: modsecurity-crs-go-ftw
+          path: labs/modsecurity-crs/reports/go-ftw-validation.json
+          if-no-files-found: warn
+      - name: Collect go-ftw diagnostics
+        if: failure()
+        run: |
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw ps
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw logs --no-color
+      - name: Shut down go-ftw lab
+        if: always()
+        run: docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw down --volumes --remove-orphans

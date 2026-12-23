@@ -67,3 +67,5 @@ jobs:
           /tmp/v/bin/waf-steward triage --adapter modsecurity --logs examples/modsecurity-audit.jsonl --format json >/tmp/modsec.json
           python -c "import json; json.load(open('/tmp/modsec.json'))"
           /tmp/v/bin/python -c "import waf_steward.adapters.modsecurity, pathlib; print(pathlib.Path(waf_steward.adapters.modsecurity.__file__).name)"
+          /tmp/v/bin/waf-steward policy inspect --adapter f5 --policy examples/policy.json --format json >/tmp/policy.json
+          python -c "import json; json.load(open('/tmp/policy.json'))"

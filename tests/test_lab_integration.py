@@ -56,6 +56,11 @@ def test_lab_health_and_validation_suite():
 
 def test_lab_targets_are_localhost_only():
     text = (LAB / "compose.yaml").read_text(encoding="utf-8")
+    evolution = (LAB / "compose.evolution.yaml").read_text(encoding="utf-8")
     assert "127.0.0.1:18080:8080" in text
     assert "127.0.0.1:18081:8080" in text
+    assert "127.0.0.1:18082:8080" in evolution
+    assert "127.0.0.1:18083:8080" in evolution
+    assert "127.0.0.1:18084:8080" in evolution
     assert "privileged:" not in text
+    assert "privileged:" not in evolution
