@@ -106,7 +106,7 @@ jobs:
             fi
             sleep 2
           done
-          python labs/modsecurity-crs/scripts/evolve.py
+          CANDIDATE_POLICY=candidate-fixed python labs/modsecurity-crs/scripts/evolve.py
           waf-steward replay compare \
             --baseline labs/modsecurity-crs/runtime/evolution/baseline-results.json \
             --candidate labs/modsecurity-crs/runtime/evolution/candidate-results.json \
@@ -155,6 +155,8 @@ jobs:
         run: |
           mkdir -p labs/modsecurity-crs/runtime/ftw-logs
           chmod 0777 labs/modsecurity-crs/runtime/ftw-logs
+          touch labs/modsecurity-crs/runtime/ftw-logs/error.log
+          chmod 0666 labs/modsecurity-crs/runtime/ftw-logs/error.log
           docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw up -d --build
       - name: Wait for go-ftw listener
         run: |
@@ -179,7 +181,11 @@ jobs:
       - name: Collect go-ftw diagnostics
         if: failure()
         run: |
+          ls -la labs/modsecurity-crs/runtime/ftw-logs || true
+          wc -c labs/modsecurity-crs/runtime/ftw-logs/error.log || true
           docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw ps
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw exec -T waf-ftw id || true
+          docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw exec -T waf-ftw sh -c 'grep -n "error_log\\|id:999999\\|CRS_ENABLE_TEST_MARKER" /etc/nginx/nginx.conf /etc/nginx/conf.d/logging.conf /etc/modsecurity.d/owasp-crs/crs-setup.conf || true'
           docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw logs --no-color
       - name: Shut down go-ftw lab
         if: always()

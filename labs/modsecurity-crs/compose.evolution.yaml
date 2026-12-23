@@ -89,6 +89,9 @@ services:
     image: owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44
     restart: "no"
     profiles: ["ftw"]
+    # Official CRS tests run this image as root only so bind-mounted log files
+    # remain writable. This is limited to the disposable go-ftw listener.
+    user: root
     depends_on:
       backend:
         condition: service_healthy
@@ -96,6 +99,8 @@ services:
       <<: *waf-env
       MODSEC_RULE_ENGINE: DetectionOnly
       CRS_ENABLE_TEST_MARKER: "1"
+      LOGLEVEL: info
+      ACCESSLOG: /var/log/nginx/access.log
       ERRORLOG: /var/log/nginx/error.log
     volumes:
       - ./runtime/ftw-logs:/var/log/nginx

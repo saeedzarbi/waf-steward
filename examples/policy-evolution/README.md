@@ -36,7 +36,7 @@ Corrected candidate:
 ```bash
 docker compose -f labs/modsecurity-crs/compose.evolution.yaml down --volumes
 CANDIDATE_POLICY=candidate-fixed docker compose -f labs/modsecurity-crs/compose.evolution.yaml up -d --build
-python labs/modsecurity-crs/scripts/evolve.py
+CANDIDATE_POLICY=candidate-fixed python labs/modsecurity-crs/scripts/evolve.py
 waf-steward replay compare \
   --baseline labs/modsecurity-crs/runtime/evolution/baseline-results.json \
   --candidate labs/modsecurity-crs/runtime/evolution/candidate-results.json \
@@ -53,7 +53,7 @@ waf-steward review \
 ```
 
 On Windows PowerShell, set `$env:CANDIDATE_POLICY="candidate-fixed"` before
-starting the corrected candidate.
+starting and evaluating the corrected candidate.
 
 Shut down with:
 

@@ -112,9 +112,9 @@ waf-steward replay compare \
 ```
 
 The default candidate mounts a synthetic after-CRS file that removes selected XSS
-rule IDs. Set `CANDIDATE_POLICY=candidate-fixed` to evaluate the corrected
-candidate. Both engines use the same image digest, CRS version and request
-corpus.
+rule IDs. Set `CANDIDATE_POLICY=candidate-fixed` for both Compose and
+`evolve.py` when evaluating the corrected candidate. Both engines use the same
+image digest, CRS version and request corpus.
 
 ## go-ftw
 
@@ -123,9 +123,17 @@ localhost port `18084` in DetectionOnly mode with `CRS_ENABLE_TEST_MARKER=1`:
 
 ```bash
 mkdir -p labs/modsecurity-crs/runtime/ftw-logs
+touch labs/modsecurity-crs/runtime/ftw-logs/error.log
+chmod 0777 labs/modsecurity-crs/runtime/ftw-logs
+chmod 0666 labs/modsecurity-crs/runtime/ftw-logs/error.log
 docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw up -d --build
 python labs/modsecurity-crs/scripts/run_go_ftw.py
 ```
+
+The go-ftw listener bind-mounts the nginx log directory and runs as root only
+for that disposable test container, matching the official CRS test setup. The
+runner first confirms that a CRS test marker is written to the live error log.
+
 
 The default include expression selects a small XSS/SQLi subset. This is not full
 CRS regression coverage. Results are written to `reports/go-ftw-validation.json`.
