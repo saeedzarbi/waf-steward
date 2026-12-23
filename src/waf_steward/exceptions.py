@@ -7,12 +7,12 @@ unnecessary, and nothing is removed automatically.
 
 from __future__ import annotations
 
-import json
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from waf_steward.canonical import CanonicalExclusion, CanonicalPolicy
+from waf_steward.jsonutil import loads
 from waf_steward.models import Evidence, Finding, Severity
 from waf_steward.util import short_hash
 
@@ -31,7 +31,7 @@ def parse_as_of(value: str | None) -> date:
 def load_metadata(path: str | Path | None) -> dict[str, dict[str, Any]]:
     if path is None:
         return {}
-    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    doc = loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(doc, dict) or doc.get("schema") != SIDECAR_SCHEMA:
         raise ValueError("exception metadata must use schema waf-steward-exception-metadata/v1")
     items = doc.get("exceptions")
@@ -118,6 +118,8 @@ def review(
         evidence = rec.get("evidence")
         expires = _parse_day(rec.get("expires"), "expires")
         last_review = _parse_day(rec.get("last_review"), "last_review")
+        _parse_day(rec.get("created"), "created")
+        _parse_day(rec.get("review_by"), "review_by")
         if not rec:
             findings.append(
                 _finding(
@@ -198,21 +200,27 @@ def review(
                     item.id,
                 )
             )
-        if (
-            item.rule_id
-            and known_rules
-            and item.rule_id not in known_rules
-            and policy.adapter == "modsecurity"
-        ):
-            findings.append(
-                _finding(
-                    "EXC009",
-                    f"Exception {item.id} refers to rule {item.rule_id} that was not imported",
-                    Severity.MEDIUM,
-                    "The referenced rule was not observed in the imported files. Include coverage may be incomplete.",
-                    item.id,
+        if item.rule_id and policy.adapter == "modsecurity" and item.rule_id not in known_rules:
+            if policy.completeness != "complete" or not known_rules:
+                findings.append(
+                    _finding(
+                        "EXC013",
+                        f"Exception {item.id} refers to rule {item.rule_id} whose existence is unknown",
+                        Severity.INFO,
+                        "The imported subset does not establish whether the rule is absent from the installed policy.",
+                        item.id,
+                    )
                 )
-            )
+            else:
+                findings.append(
+                    _finding(
+                        "EXC009",
+                        f"Exception {item.id} refers to rule {item.rule_id} that was not observed in the imported subset",
+                        Severity.MEDIUM,
+                        "The referenced rule was not observed in the imported files. This is not confirmation that the rule is absent from the installed engine.",
+                        item.id,
+                    )
+                )
         if (
             last_review
             and policy.ruleset_version

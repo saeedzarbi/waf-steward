@@ -40,6 +40,24 @@ def test_expired_metadata_is_detected(examples, tmp_path):
     assert any(f.rule == "EXC005" for f in findings)
 
 
+def test_unobserved_rule_is_not_treated_as_confirmed_absent(examples):
+    snap = load_canonical("modsecurity", examples / "modsecurity" / "candidate-regression")
+    findings = review(snap, {}, date(2026, 12, 23))
+    assert any(f.rule == "EXC009" for f in findings)
+    assert all(
+        "absent from the installed" not in f.detail or "not confirmation" in f.detail for f in findings
+    )
+
+
+def test_incomplete_import_marks_rule_existence_unknown(tmp_path):
+    policy = tmp_path / "partial.conf"
+    policy.write_text("SecRuleRemoveById 941100\nSecReadStateLimit 5\n", encoding="utf-8")
+    snap = load_canonical("modsecurity", policy)
+    findings = review(snap, {}, date(2026, 12, 23))
+    assert any(f.rule == "EXC013" for f in findings)
+    assert not any(f.rule == "EXC009" for f in findings)
+
+
 def test_f5_inventory_is_deterministic(examples):
     snap = load_canonical("f5", examples / "policy.json")
     assert inventory(snap) == inventory(snap)
