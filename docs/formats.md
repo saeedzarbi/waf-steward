@@ -159,6 +159,30 @@ Assumptions and limits:
 
 See [`docs/adapters.md`](adapters.md) and the lab README for validation details.
 
+## ModSecurity / CRS configuration (SecLang subset)
+
+`waf-steward policy inspect --adapter modsecurity` reads a `.conf` file or a
+directory of `.conf` files. Supported directives:
+
+- `SecRuleEngine`
+- `SecRule`
+- `SecRuleRemoveById`
+- `SecRuleRemoveByTag`
+- `SecRuleUpdateTargetById`
+- `SecRuleUpdateTargetByTag`
+- `Include` (relative or in-root paths, single-level globs)
+- selected engine settings such as audit-log format
+
+Unsupported directives are recorded and mark the snapshot incomplete. Includes
+cannot leave the policy root, loop, or use recursive `**` globs. The importer
+does not execute configuration.
+
+## Exception metadata sidecar
+
+Governance fields that are not present in the native policy use JSON schema
+`waf-steward-exception-metadata/v1`. Native configuration remains authoritative
+for what the WAF would apply.
+
 ## OpenAPI
 
 OpenAPI 3.x and Swagger 2.0, JSON (YAML with PyYAML). Paths, methods, path/query/header

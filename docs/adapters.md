@@ -13,7 +13,7 @@ Docker lab running ModSecurity v3 and OWASP CRS. See
 | Capability | F5 ASM / Advanced WAF | ModSecurity v3 + OWASP CRS |
 |---|---|---|
 | Offline event ingestion | Existing JSON, JSONL, CSV, key=value | JSON object, array, JSONL audit transactions |
-| Policy import | Existing declarative JSON | Not supported |
+| Policy import | Existing declarative JSON | Documented SecLang subset, read-only |
 | Triage | Existing deterministic scoring | Rule matches requiring human review |
 | Exclusion proposals | Existing F5 proposal workflow | Structured, review-only parameter scope after explicit analyst acknowledgement |
 | Audit / profile / OpenAPI comparison | Existing commands | Not supported |
@@ -122,9 +122,13 @@ formats, test malformed inputs and privacy boundaries, and add compatibility
 tests. Do not route a new engine's events through F5-specific exception
 constructors. Coraza and FortiWeb adapters are future work.
 
+F5 signature IDs are not CRS rule IDs. Canonical snapshots keep vendor identity
+and do not claim that an F5 signature override is equivalent to
+`SecRuleRemoveById`.
+
 ## What remains experimental
 
-- ModSecurity policy import and effective target validation
+- Full effective-policy evaluation of every ModSecurity directive
 - Deployable exclusion generation
 - Cross-vendor scoring
 - Automatic false-positive classification

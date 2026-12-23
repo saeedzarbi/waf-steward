@@ -2,8 +2,8 @@
 
 # waf-steward
 
-**Deterministic-first, read-only analysis for F5 BIG-IP ASM / Advanced WAF policies.**
-Find false positives, measure exception debt and infer what your applications really look like.
+**Open-source WAF policy intelligence, safety and governance.**
+WAF Steward helps security teams understand, review, and validate WAF policy changes before they become operational risks.
 
 [![CI](https://github.com/saeedzarbi/waf-steward/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/saeedzarbi/waf-steward/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://github.com/saeedzarbi/waf-steward/blob/main/pyproject.toml)
@@ -209,6 +209,22 @@ head -n 1 examples/requests.jsonl | waf-steward mask --stats
 
 `scripts/quickstart.sh` runs the same commands and is executed in CI.
 
+## Policy comparison and regression review (development branch)
+
+Treat WAF policy like code: import a snapshot, compare it with a candidate, review
+exception metadata, and require staging evidence before considering a change.
+
+```bash
+waf-steward policy inspect --adapter modsecurity --policy examples/modsecurity/baseline --format json
+waf-steward policy diff --adapter modsecurity --before examples/modsecurity/baseline --after examples/modsecurity/candidate-regression
+waf-steward exceptions review --adapter f5 --policy examples/policy.json --as-of 2026-12-23
+```
+
+A policy change alone is not a confirmed vulnerability. The regression gate fails
+when a labeled legitimate request becomes newly blocked or a labeled security case
+becomes newly allowed. Missing evidence is inconclusive. See
+[`examples/policy-evolution/README.md`](examples/policy-evolution/README.md).
+
 ## Experimental multi-WAF support (development branch)
 
 The V2 foundation adds a built-in adapter interface while retaining the existing F5
@@ -246,6 +262,12 @@ Docker is optional for unit tests.
 | `profile` | `--logs` [`--policy`] [`--openapi`] | Inferred endpoints/parameters/types; PRF and OAS diff rules |
 | `analyze` | `--policy --logs` [`--openapi`] | All of the above in one report |
 | `mask` | file or stdin | Masks sensitive data |
+| `policy inspect` | `--adapter --policy` | Import a canonical policy snapshot |
+| `policy diff` | `--adapter --before --after` | Deterministic policy comparison |
+| `exceptions inventory` | `--adapter --policy` | List native exceptions |
+| `exceptions review` | `--adapter --policy --as-of` | Lifecycle findings from sidecar metadata |
+| `replay compare` | `--baseline --candidate` | Compare laboratory outcomes and apply the regression gate |
+| `review` | `--adapter --before --after` | Consolidated policy-change review |
 
 Common options: `--format markdown|json`, `-o FILE`, `--fail-on none|info|low|medium|high`,
 `--log-format auto|jsonl|json|csv|kv`. Triage: `--include-alerted`, `--min-count`, `--top`.

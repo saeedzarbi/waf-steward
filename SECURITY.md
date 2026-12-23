@@ -7,6 +7,8 @@ national IDs and session tokens. The project treats that seriously:
   not used by the CLI in v0.1.
 - The ModSecurity adapter drops request bodies, query values, matched values, cookies and
   authorization headers. The validation lab binds to localhost and uses synthetic traffic only.
+- Policy import is read-only. Include paths cannot escape the policy root, and imported
+  configuration is never executed.
 - All report output is masked; see [`src/waf_steward/masking.py`](src/waf_steward/masking.py) for
   exactly what is covered.
 - Never commit real logs or policies to this repository, including in issues. Use

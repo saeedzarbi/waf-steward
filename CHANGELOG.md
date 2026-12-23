@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Policy intelligence and safe policy evolution
+
+- Add a canonical policy snapshot model that keeps F5 and ModSecurity semantics
+  distinct and records import completeness.
+- Add a read-only ModSecurity/CRS SecLang importer for a documented directive
+  subset, with include confinement and explicit unsupported directives.
+- Map existing F5 exports into the canonical model without changing F5 CLI
+  behaviour.
+- Add deterministic policy diff, exception inventory and lifecycle review, and a
+  consolidated change-review report.
+- Add baseline/candidate laboratory comparison and a CI regression gate that
+  rejects a known synthetic XSS exclusion regression.
+- Document go-ftw 2.8.0 integration against a pinned CRS 4.25.3 fixture subset.
+
 ## Unreleased — Phase 2 ModSecurity / CRS validation
 
 - Add a localhost-only Docker lab with ModSecurity v3, OWASP CRS 4.25.3 LTS, a

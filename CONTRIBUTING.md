@@ -39,6 +39,8 @@ bash scripts/quickstart.sh
 python examples/generate_fixtures.py && git diff --exit-code -- examples/
 # optional, requires Docker:
 # bash labs/modsecurity-crs/scripts/up.sh && python labs/modsecurity-crs/scripts/validate.py
+# docker compose -f labs/modsecurity-crs/compose.evolution.yaml up -d --build
+# python labs/modsecurity-crs/scripts/evolve.py
 ```
 
 ## Guidelines

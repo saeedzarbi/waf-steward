@@ -100,9 +100,31 @@ An HTTP 403 is not treated as a WAF block. Confirmed interruption requires
 3. Keep only synthetic data from this lab.
 4. Do not change labels to hide a mismatch.
 
-## Optional go-ftw
+## Baseline and candidate evolution
 
-The official CRS regression runner is go-ftw (`ghcr.io/coreruleset/go-ftw:2.8.0`).
-Use it only against this lab, preferably in DetectionOnly mode with
-`CRS_ENABLE_TEST_MARKER=1`. Phase 2 records go-ftw as optional; the primary
-evidence is the labeled localhost suite and parser validation of real audit logs.
+```bash
+docker compose -f labs/modsecurity-crs/compose.evolution.yaml up -d --build
+python labs/modsecurity-crs/scripts/evolve.py
+waf-steward replay compare \
+  --baseline labs/modsecurity-crs/runtime/evolution/baseline-results.json \
+  --candidate labs/modsecurity-crs/runtime/evolution/candidate-results.json \
+  --fail-on-regression
+```
+
+The default candidate mounts a synthetic after-CRS file that removes selected XSS
+rule IDs. Set `CANDIDATE_POLICY=candidate-fixed` to evaluate the corrected
+candidate. Both engines use the same image digest, CRS version and request
+corpus.
+
+## go-ftw
+
+The laboratory can run go-ftw `2.8.0` against CRS `v4.25.3` fixtures on
+localhost port `18084` in DetectionOnly mode with `CRS_ENABLE_TEST_MARKER=1`:
+
+```bash
+docker compose -f labs/modsecurity-crs/compose.evolution.yaml --profile ftw up -d --build
+python labs/modsecurity-crs/scripts/run_go_ftw.py
+```
+
+The default include expression selects a small XSS/SQLi subset. This is not full
+CRS regression coverage. Results are written to `reports/go-ftw-validation.json`.
