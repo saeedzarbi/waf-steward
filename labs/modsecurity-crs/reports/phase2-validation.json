@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T18:46:37+00:00",
+  "generated_at": "2026-12-23T18:48:41+00:00",
   "environment": {
     "image": "owasp/modsecurity-crs:4.25.3-nginx-alpine-202612220412-lts@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44",
     "image_inspect": "sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44 owasp/modsecurity-crs@sha256:a382a12313fd81319d83d15450288828a21ef62bfd5247d44a9f9d622a7f1c44",
@@ -18,12 +18,6 @@
     "parser_failures": 0,
     "privacy": "pass",
     "classification_metrics": "omitted: no independently labeled false-positive set",
-    "unit_tests": {
-      "passed": 216,
-      "skipped": 1,
-      "coverage_percent": 94,
-      "environment": "local Python 3.14; Docker lab executed in GitHub Actions"
-    },
     "parser": {
       "blocking": {
         "transactions": 14,
@@ -42,13 +36,13 @@
           "949110"
         ],
         "parameters": [
-          "BLOCKING_INBOUND_ANOMALY_SCORE",
           "comment",
           "q"
         ],
         "collections": [
           "ARGS",
           "REQBODY_ERROR",
+          "REQUEST_URI_RAW",
           "TX"
         ],
         "crs_versions": [
@@ -74,7 +68,6 @@
           "949110"
         ],
         "parameters": [
-          "BLOCKING_INBOUND_ANOMALY_SCORE",
           "q"
         ],
         "collections": [
@@ -93,6 +86,18 @@
         "unique_ids": 1,
         "needs_review": true
       }
+    },
+    "unit_tests": {
+      "passed": 216,
+      "skipped": 1,
+      "coverage_percent": 94,
+      "environment": "local Python 3.14 and GitHub Actions Python 3.10-3.13; Docker lab executed in GitHub Actions"
+    },
+    "lab_run": {
+      "workflow": "ModSecurity CRS lab",
+      "run_id": "51410910850",
+      "commit": "d8f34043af5de60a91d538c149f90c7f2b9bc6c1",
+      "conclusion": "success"
     }
   },
   "cases": [
@@ -113,7 +118,7 @@
     {
       "id": "legit-home",
       "http_status": 200,
-      "elapsed_ms": 8,
+      "elapsed_ms": 10,
       "backend_error": false,
       "response_bytes": 35,
       "source_hint": "application",
@@ -133,7 +138,7 @@
     {
       "id": "legit-search",
       "http_status": 200,
-      "elapsed_ms": 7,
+      "elapsed_ms": 8,
       "backend_error": false,
       "response_bytes": 105,
       "source_hint": "application",
@@ -153,7 +158,7 @@
     {
       "id": "legit-json",
       "http_status": 200,
-      "elapsed_ms": 7,
+      "elapsed_ms": 10,
       "backend_error": false,
       "response_bytes": 125,
       "source_hint": "application",
@@ -193,7 +198,7 @@
     {
       "id": "legit-richtext",
       "http_status": 200,
-      "elapsed_ms": 8,
+      "elapsed_ms": 9,
       "backend_error": false,
       "response_bytes": 138,
       "source_hint": "application",
@@ -213,7 +218,7 @@
     {
       "id": "legit-multiparam",
       "http_status": 200,
-      "elapsed_ms": 8,
+      "elapsed_ms": 9,
       "backend_error": false,
       "response_bytes": 119,
       "source_hint": "application",
@@ -233,7 +238,7 @@
     {
       "id": "app-http-403",
       "http_status": 403,
-      "elapsed_ms": 6,
+      "elapsed_ms": 7,
       "backend_error": true,
       "response_bytes": 52,
       "source_hint": "http_error",
@@ -253,7 +258,7 @@
     {
       "id": "malformed-json",
       "http_status": 400,
-      "elapsed_ms": 1,
+      "elapsed_ms": 2,
       "backend_error": false,
       "response_bytes": 150,
       "source_hint": "http_error",
@@ -275,7 +280,7 @@
     {
       "id": "crs-xss-query",
       "http_status": 403,
-      "elapsed_ms": 6,
+      "elapsed_ms": 7,
       "backend_error": false,
       "response_bytes": 146,
       "source_hint": "http_error",
@@ -301,7 +306,7 @@
     {
       "id": "crs-sqli-query",
       "http_status": 403,
-      "elapsed_ms": 6,
+      "elapsed_ms": 7,
       "backend_error": false,
       "response_bytes": 146,
       "source_hint": "http_error",
@@ -324,7 +329,7 @@
     {
       "id": "crs-lfi-query",
       "http_status": 403,
-      "elapsed_ms": 6,
+      "elapsed_ms": 7,
       "backend_error": false,
       "response_bytes": 146,
       "source_hint": "http_error",
@@ -351,7 +356,7 @@
     {
       "id": "crs-multi-match",
       "http_status": 403,
-      "elapsed_ms": 8,
+      "elapsed_ms": 9,
       "backend_error": false,
       "response_bytes": 146,
       "source_hint": "http_error",
@@ -378,7 +383,7 @@
     {
       "id": "detect-xss-query",
       "http_status": 200,
-      "elapsed_ms": 10,
+      "elapsed_ms": 11,
       "backend_error": false,
       "response_bytes": 105,
       "source_hint": "application",
@@ -404,7 +409,7 @@
     {
       "id": "duplicate-legit-search",
       "http_status": 200,
-      "elapsed_ms": 7,
+      "elapsed_ms": 8,
       "backend_error": false,
       "response_bytes": 105,
       "source_hint": "application",

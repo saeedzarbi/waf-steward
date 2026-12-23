@@ -1,6 +1,6 @@
 # Phase 2 ModSecurity / CRS validation report
 
-Generated: 2026-12-23T18:46:37+00:00
+Generated: 2026-12-23T18:48:41+00:00
 
 ## Environment
 
@@ -18,9 +18,9 @@ nginx version: nginx/1.30.9`
 - Parser failures: 0
 - Privacy checks: pass
 - Classification metrics: omitted: no independently labeled false-positive set
-- Unit tests on the development environment: 216 passed, 1 skipped (Docker lab test skipped without local Docker)
+- Unit tests: 216 passed, 1 skipped (Docker lab test skipped without local Docker)
 - Coverage: 94%
-- GitHub Actions lab workflow: success on commit `b6088b2` before fixture commit
+- GitHub Actions lab workflow: success on commit `d8f3404` (run 51410910850)
 
 ## Cases
 
